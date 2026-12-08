@@ -8,6 +8,7 @@ int gama_tc_arg_len(uint8_t cmd)
     case GAMA_TC_PING:         return 0;
     case GAMA_TC_SET_TIME:     return 8;  /* u32 seconds + u32 nanoseconds */
     case GAMA_TC_SET_MODE:     return 1;
+    case GAMA_TC_SET_HEATER:   return 1;
     case GAMA_TC_SET_RATE:     return 1;
     case GAMA_TC_SET_TX_POWER: return 1;
     case GAMA_TC_STREAM_START: return 2;
@@ -28,6 +29,7 @@ const char *gama_tc_name(uint8_t cmd)
     case GAMA_TC_PING:         return "PING";
     case GAMA_TC_SET_TIME:     return "SET_TIME";
     case GAMA_TC_SET_MODE:     return "SET_MODE";
+    case GAMA_TC_SET_HEATER:   return "SET_HEATER";
     case GAMA_TC_SET_RATE:     return "SET_RATE";
     case GAMA_TC_SET_TX_POWER: return "SET_TX_POWER";
     case GAMA_TC_STREAM_START: return "STREAM_START";
@@ -89,6 +91,8 @@ const char *gama_obc_event_name(uint8_t event)
     case GAMA_OBC_EV_TC_SURVIVAL:     return "TC_SURVIVAL";
     case GAMA_OBC_EV_TASK_DONE:       return "TASK_DONE";
     case GAMA_OBC_EV_ADSB_TIMEOUT:    return "ADSB_TIMEOUT";
+    case GAMA_OBC_EV_TC_HEATER_ON:    return "TC_HEATER_ON";
+    case GAMA_OBC_EV_TC_HEATER_OFF:   return "TC_HEATER_OFF";
     default:                          return "UNKNOWN";
     }
 }

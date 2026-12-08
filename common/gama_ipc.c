@@ -48,6 +48,7 @@ int gama_ipc_telemetry_encode(uint8_t *out, size_t cap, const gama_ipc_telemetry
     pos += gama_put_i16(out + pos, t->roll_cdeg);
     pos += gama_put_i16(out + pos, t->pitch_cdeg);
     pos += gama_put_i16(out + pos, t->yaw_cdeg);
+    out[pos++] = t->flags;
     return (int)pos;
 }
 
@@ -62,6 +63,7 @@ int gama_ipc_telemetry_decode(const uint8_t *in, size_t len, gama_ipc_telemetry_
     t->roll_cdeg     = gama_get_i16(in + 8);
     t->pitch_cdeg    = gama_get_i16(in + 10);
     t->yaw_cdeg      = gama_get_i16(in + 12);
+    t->flags         = in[14];
     return (int)GAMA_IPC_TELEMETRY_LEN;
 }
 

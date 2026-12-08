@@ -131,6 +131,7 @@ int main(void)
     gama_ipc_telemetry_t tel = {
         .battery_mv = 8200, .current_ma = -250, .temp_bat_ccel = -150,
         .temp_ext_ccel = 2345, .roll_cdeg = 100, .pitch_cdeg = -200, .yaw_cdeg = 9000,
+        .flags = GAMA_IPC_TEL_F_HEATER_ON,
     };
     n = gama_ipc_telemetry_encode(payload, sizeof(payload), &tel);
     dump("vec_ipc_telemetry", payload, (size_t)n);

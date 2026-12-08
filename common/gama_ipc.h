@@ -29,7 +29,7 @@ extern "C" {
 /* Bumped on any incompatible change to a payload below. A peer that
  * announces another version is refused at HELLO, not discovered later as
  * garbage. */
-#define GAMA_IPC_VERSION 2u   /* ADR-0013 */
+#define GAMA_IPC_VERSION 3u   /* ADR-0013; 3: IPC_TELEMETRY's flags (ADR-0026) */
 
 /* Who is on the other end of a connection. A client's first frame must be
  * IPC_HELLO; frames arriving before it are rejected and counted. */
@@ -71,16 +71,23 @@ typedef struct {
 } gama_ipc_time_t;
 
 /* ------------------------------------------------------------------ *
- *  IPC_TELEMETRY — OBC -> ttcd.  14 B
+ *  IPC_TELEMETRY — OBC -> ttcd.  15 B
  *  Platform quantities ttcd cannot measure itself (HLR-COMM-02, HLR-EPS-04).
  *  Sent by the OBC every 1 s (PLANO D6); ttcd keeps the latest.
  *
  *  A field the OBC could not read carries GAMA_NO_DATA_U16 (battery_mv) or
  *  GAMA_NO_DATA_I16 (the rest), so one failed sensor does not hide the
- *  others. The 14 bytes are, in the same order, bytes 0..13 of TM_HK
- *  (common/gama_tm.h): ttcd copies them through unchanged.
+ *  others. The first 14 bytes are, in the same order, bytes 0..13 of TM_HK
+ *  (common/gama_tm.h): ttcd copies them through unchanged. The last one,
+ *  flags (GAMA_IPC_TEL_F_*), is what the OBC drives: ttcd reports it in
+ *  TM_HK's flags (ADR-0026).
  * ------------------------------------------------------------------ */
-#define GAMA_IPC_TELEMETRY_LEN 14u
+#define GAMA_IPC_TELEMETRY_LEN 15u
+
+/* The battery heaters are on (driven, not merely asked for): set by a
+ * telecommand, cleared by one or by a failed sensor (ADR-0026). ttcd
+ * reports it as GAMA_HK_F_HEATER_ON. */
+#define GAMA_IPC_TEL_F_HEATER_ON (1u << 0)
 
 typedef struct {
     uint16_t battery_mv;
@@ -90,6 +97,7 @@ typedef struct {
     int16_t  roll_cdeg;      /* hundredths of a degree               */
     int16_t  pitch_cdeg;
     int16_t  yaw_cdeg;
+    uint8_t  flags;          /* GAMA_IPC_TEL_F_*                     */
 } gama_ipc_telemetry_t;
 
 /* ------------------------------------------------------------------ *

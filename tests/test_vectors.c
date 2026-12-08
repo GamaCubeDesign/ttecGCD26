@@ -204,14 +204,15 @@ int main(void)
         CHECK_EQ_INT(back.temp_soc_ccel, 4875);
         CHECK_EQ_INT(back.flags, 0x0F);
 
-        /* The same values, sent by the OBC, are the first 14 bytes of HK. */
+        /* The same values, sent by the OBC, are the first 14 bytes of HK;
+         * the 15th, IPC_TELEMETRY's flags, goes into HK's flags (ADR-0026). */
         gama_ipc_telemetry_t tel = {
             .battery_mv = 8200, .current_ma = -250, .temp_bat_ccel = -150,
             .temp_ext_ccel = -1050, .roll_cdeg = 100, .pitch_cdeg = -200, .yaw_cdeg = 9000,
         };
         uint8_t tel_bytes[GAMA_IPC_TELEMETRY_LEN];
         gama_ipc_telemetry_encode(tel_bytes, sizeof(tel_bytes), &tel);
-        CHECK_MEM_EQ(vec, tel_bytes, GAMA_IPC_TELEMETRY_LEN);
+        CHECK_MEM_EQ(vec, tel_bytes, 14);
     }
 
     TEST_GROUP("vectors: housekeeping with no source reads unknown, never zero");
@@ -332,8 +333,8 @@ int main(void)
          * here is a change to an interface owned jointly with another team,
          * and must go through the ICD, not just this file. */
 
-        /* 02 02 -- role OBC, IPC version 2 */
-        static const uint8_t vec_hello[] = { 0x02, 0x02 };
+        /* 02 03 -- role OBC, IPC version 3 (ADR-0026) */
+        static const uint8_t vec_hello[] = { 0x02, 0x03 };
         gama_ipc_hello_t h = { .role = GAMA_IPC_ROLE_OBC, .version = GAMA_IPC_VERSION };
         CHECK_EQ_INT(gama_ipc_hello_encode(buf, sizeof(buf), &h), sizeof(vec_hello));
         CHECK_MEM_EQ(buf, vec_hello, sizeof(vec_hello));
@@ -347,14 +348,16 @@ int main(void)
 
         /* 08 20  8200 mV          06 FF  -250 mA
          * 6A FF  battery -1.50 C  29 09  external 23.45 C
-         * 64 00  roll 1.00 deg    38 FF  pitch -2.00 deg   28 23  yaw 90.00 deg */
+         * 64 00  roll 1.00 deg    38 FF  pitch -2.00 deg   28 23  yaw 90.00 deg
+         * 01     flags: heaters on (ADR-0026) */
         static const uint8_t vec_telemetry[] = {
             0x08, 0x20, 0x06, 0xFF, 0x6A, 0xFF, 0x29, 0x09, 0x64, 0x00, 0x38, 0xFF,
-            0x28, 0x23,
+            0x28, 0x23, 0x01,
         };
         gama_ipc_telemetry_t tel = {
             .battery_mv = 8200, .current_ma = -250, .temp_bat_ccel = -150,
             .temp_ext_ccel = 2345, .roll_cdeg = 100, .pitch_cdeg = -200, .yaw_cdeg = 9000,
+            .flags = GAMA_IPC_TEL_F_HEATER_ON,
         };
         CHECK_EQ_INT(gama_ipc_telemetry_encode(buf, sizeof(buf), &tel), sizeof(vec_telemetry));
         CHECK_MEM_EQ(buf, vec_telemetry, sizeof(vec_telemetry));
@@ -427,7 +430,7 @@ int main(void)
         CHECK_EQ_INT(GAMA_STAT_WIRE_LEN,   26);
         CHECK_EQ_INT(GAMA_FRAME_OVERHEAD,   7);
         CHECK_EQ_INT(GAMA_FRAME_MAX_PAYLOAD, 248);
-        CHECK_EQ_INT(GAMA_IPC_TELEMETRY_LEN, 14);
+        CHECK_EQ_INT(GAMA_IPC_TELEMETRY_LEN, 15);
         CHECK_EQ_INT(GAMA_IPC_STAT_LEN,      13);
         CHECK_EQ_INT(GAMA_ROSTERS_PER_FRAME, 22);
 

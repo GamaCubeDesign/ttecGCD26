@@ -23,7 +23,7 @@ extern "C" {
 
 /*
  * Telecommand identifiers. Grouped by high nibble:
- *   0x0x  link and time      0x1x  mission mode
+ *   0x0x  link and time      0x1x  mission mode and OBC outputs
  *   0x2x  radio configuration 0x3x  telemetry streaming
  *   0x4x  on-demand reports  0x5x  bulk download
  *   0x7x  hazardous
@@ -33,6 +33,9 @@ typedef enum {
     GAMA_TC_SET_TIME     = 0x02, /* u32 unix seconds, u32 nanoseconds      */
 
     GAMA_TC_SET_MODE     = 0x10, /* u8 gama_obc_event_t                    */
+    /* 0x11 is taken by the AOCS task (ADR-0025, in progress). */
+    GAMA_TC_SET_HEATER   = 0x12, /* u8 0 off, 1 on: the battery heaters,
+                                    in every mode (ADR-0026)               */
 
     GAMA_TC_SET_RATE     = 0x20, /* u8 gama_rate_profile_t                 */
     GAMA_TC_SET_TX_POWER = 0x21, /* u8 dBm, 2..20                          */
@@ -87,7 +90,11 @@ typedef enum {
     GAMA_OBC_EV_TC_DOWNLINK     = 4,
     GAMA_OBC_EV_TC_SURVIVAL     = 5,
     GAMA_OBC_EV_TASK_DONE       = 6,
-    GAMA_OBC_EV_ADSB_TIMEOUT    = 7
+    GAMA_OBC_EV_ADSB_TIMEOUT    = 7,
+    /* Not mode events: SET_HEATER's, carried to the OBC on IPC_TC_EVENT. The
+     * mode machine refuses them; obcd drives the heaters (ADR-0026). */
+    GAMA_OBC_EV_TC_HEATER_ON    = 8,
+    GAMA_OBC_EV_TC_HEATER_OFF   = 9
 } gama_obc_event_t;
 
 typedef enum {

@@ -202,6 +202,7 @@ typedef struct {
 #define GAMA_HK_F_ADSB_LINKED  (1u << 1)
 #define GAMA_HK_F_TIME_SYNCED  (1u << 2)
 #define GAMA_HK_F_DUMP1090_UP  (1u << 3) /* from IPC_STAT's flags          */
+#define GAMA_HK_F_HEATER_ON    (1u << 4) /* from IPC_TELEMETRY's (ADR-0026) */
 
 int gama_hk_encode(uint8_t *out, size_t out_cap, const gama_hk_t *hk);
 int gama_hk_decode(const uint8_t *in, size_t in_len, gama_hk_t *hk);

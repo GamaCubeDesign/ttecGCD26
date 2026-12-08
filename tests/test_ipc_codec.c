@@ -33,12 +33,20 @@ int main(void)
         gama_ipc_telemetry_t in = {
             .battery_mv = 8123, .current_ma = -432, .temp_bat_ccel = -150,
             .temp_ext_ccel = 2345, .roll_cdeg = -17999, .pitch_cdeg = 4500,
-            .yaw_cdeg = 32767,
+            .yaw_cdeg = 32767, .flags = GAMA_IPC_TEL_F_HEATER_ON,
         }, out;
         CHECK_EQ_INT(gama_ipc_telemetry_encode(buf, sizeof(buf), &in), GAMA_IPC_TELEMETRY_LEN);
         CHECK_EQ_INT(gama_ipc_telemetry_decode(buf, GAMA_IPC_TELEMETRY_LEN, &out),
                      GAMA_IPC_TELEMETRY_LEN);
-        CHECK_MEM_EQ(&out, &in, sizeof(in));
+        /* Field by field: the struct has padding since the flags byte. */
+        CHECK_EQ_INT(out.battery_mv, in.battery_mv);
+        CHECK_EQ_INT(out.current_ma, in.current_ma);
+        CHECK_EQ_INT(out.temp_bat_ccel, in.temp_bat_ccel);
+        CHECK_EQ_INT(out.temp_ext_ccel, in.temp_ext_ccel);
+        CHECK_EQ_INT(out.roll_cdeg, in.roll_cdeg);
+        CHECK_EQ_INT(out.pitch_cdeg, in.pitch_cdeg);
+        CHECK_EQ_INT(out.yaw_cdeg, in.yaw_cdeg);
+        CHECK_EQ_INT(out.flags, GAMA_IPC_TEL_F_HEATER_ON);
     }
 
     TEST_GROUP("ipc: stat round-trip");
@@ -64,8 +72,8 @@ int main(void)
         CHECK_EQ_INT(gama_ipc_hello_decode(buf, 1, &h), GAMA_FRAME_ERR_LEN);
         CHECK_EQ_INT(gama_ipc_hello_decode(buf, 3, &h), GAMA_FRAME_ERR_LEN);
         CHECK_EQ_INT(gama_ipc_time_decode(buf, 7, &t), GAMA_FRAME_ERR_LEN);
-        CHECK_EQ_INT(gama_ipc_telemetry_decode(buf, 13, &tm), GAMA_FRAME_ERR_LEN);
-        CHECK_EQ_INT(gama_ipc_telemetry_decode(buf, 15, &tm), GAMA_FRAME_ERR_LEN);
+        CHECK_EQ_INT(gama_ipc_telemetry_decode(buf, 14, &tm), GAMA_FRAME_ERR_LEN);   /* v2 */
+        CHECK_EQ_INT(gama_ipc_telemetry_decode(buf, 16, &tm), GAMA_FRAME_ERR_LEN);
         CHECK_EQ_INT(gama_ipc_stat_decode(buf, 12, &st), GAMA_FRAME_ERR_LEN);   /* v1 */
         CHECK_EQ_INT(gama_ipc_stat_decode(buf, 14, &st), GAMA_FRAME_ERR_LEN);
         CHECK_EQ_INT(gama_ipc_hello_decode(NULL, 2, &h), GAMA_FRAME_ERR_ARG);
