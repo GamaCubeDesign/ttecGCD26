@@ -26,6 +26,8 @@
  *   mode EVENT            OBC event: basic_inter aocs mission_adsb downlink
  *                         survival task_done adsb_timeout, or its number
  *                         mission_adsb first waits for a successful SET_TIME
+ *   heater on|off         the battery heaters (SET_HEATER, ADR-0026); the
+ *                         housekeeping says whether they really came on
  *   stream SECONDS        start streaming track snapshots at this period
  *   stop                  stop streaming
  *   time                  send the ground's wall clock (SET_TIME)

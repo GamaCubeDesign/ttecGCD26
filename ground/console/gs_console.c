@@ -609,6 +609,14 @@ void gs_console_line(gs_console_t *c, uint64_t now, char *line)
                    c->ops.radio_set_power(c->ops.ctx, dbm) != 0) {
             out(c, "\"ev\":\"error\",\"what\":\"ground_power: the radio refused\"");
         }
+    } else if (strcmp(cmd, "heater") == 0 && arg != NULL) {
+        /* ADR-0026: on and off by telecommand only. */
+        if (strcmp(arg, "on") != 0 && strcmp(arg, "off") != 0) {
+            out(c, "\"ev\":\"error\",\"what\":\"heater on|off\"");
+            return;
+        }
+        uint8_t on = strcmp(arg, "on") == 0 ? 1u : 0u;
+        submit(c, GAMA_TC_SET_HEATER, &on, 1);
     } else if (strcmp(cmd, "mode") == 0 && arg != NULL) {
         int ev = parse_event(arg);
         if (ev < 0) { out(c, "\"ev\":\"error\",\"what\":\"unknown OBC event\""); return; }

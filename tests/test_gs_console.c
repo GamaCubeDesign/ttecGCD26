@@ -151,6 +151,27 @@ int main(void)
         CHECK(gs_console_wants_line(&C));
     }
 
+    TEST_GROUP("console: heater on|off is SET_HEATER with 1 or 0 (ADR-0026)");
+    {
+        fresh(true);
+        gs_console_begin(&C, 1000);
+        line(2000, "heater on");
+        CHECK_EQ_INT(H.n_tx, 1);
+        CHECK_EQ_INT(H.tx[5], GAMA_TC_SET_HEATER);
+        CHECK_EQ_INT(H.tx[6], 1);
+        ack_last(2300);
+        CHECK(printed("{\"mono_ms\":2300,\"wall_ms\":1793000000000,\"ev\":\"ack\",\"id\":1,"
+                      "\"cmd\":\"SET_HEATER\",\"status\":\"OK\",\"latency_ms\":300,\"attempts\":1}\n"));
+        line(3000, "heater off");
+        CHECK_EQ_INT(H.n_tx, 2);
+        CHECK_EQ_INT(H.tx[6], 0);
+        ack_last(3300);
+        line(4000, "heater 1");
+        CHECK(strstr(last_line(), "\"what\":\"heater on|off\"") != NULL);
+        CHECK_EQ_INT(H.n_tx, 2);
+        CHECK(gs_console_wants_line(&C));
+    }
+
     TEST_GROUP("console: housekeeping, byte for byte");
     {
         fresh(true);

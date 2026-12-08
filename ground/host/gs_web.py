@@ -107,6 +107,9 @@ COMMANDS = [
     (re.compile(r"stream [0-9]{1,4}(\.[0-9])?"), False),
     (re.compile(r"rate (safe|nominal|fast)"), False),
     (re.compile(r"mode (mission_adsb|downlink|survival|task_done)"), False),
+    # The battery heaters, by telecommand only (ADR-0026). Not armed: heating
+    # is undone by the next command, and obcd turns them off on a sensor fault.
+    (re.compile(r"heater (on|off)"), False),
     (re.compile(r"mode (basic_inter|aocs)"), True),
 ]
 
@@ -226,7 +229,8 @@ class GsState:
                "mission_adsb": "MISSION_ADSB", "downlink": "MISSION_DOWNLINK",
                "survival": "ENV_SURVIVAL", "task_done": "PRE_TEST"}
     # GAMA_HK_F_* (common/gama_tm.h).
-    HK_FLAGS = (("obc_linked", 1), ("adsb_linked", 2), ("time_synced", 4), ("dump1090_up", 8))
+    HK_FLAGS = (("obc_linked", 1), ("adsb_linked", 2), ("time_synced", 4), ("dump1090_up", 8),
+                ("heater_on", 16))   # GAMA_HK_F_HEATER_ON: what obcd drives (ADR-0026)
 
     def __init__(self, source="", now=time.time, battery=None):
         self.now = now

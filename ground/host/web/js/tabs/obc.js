@@ -72,7 +72,11 @@ export const tab = {
       <section class="card span-5"><h2>${esc(t('obc_temps'))}</h2>
         <div class="figs" id="obc-temps"></div>
         <canvas class="spark tall" id="obc-temp-chart"></canvas>
-        ${legend([['--forest', t('tbat')], ['--yellow', t('tsoc')]])}</section>
+        ${legend([['--forest', t('tbat')], ['--yellow', t('tsoc')]])}
+        <div class="heater-row"><span class="lbl">${esc(t('heater'))}</span><span id="obc-heater"></span>
+          <button class="btn" type="button" data-cmd="heater on">${esc(t('heater_b_on'))}</button>
+          <button class="btn" type="button" data-cmd="heater off">${esc(t('heater_b_off'))}</button></div>
+        <p class="small muted" style="margin:6px 0 0">${esc(t('heater_note'))}</p></section>
       <section class="card span-7"><h2>${esc(t('obc_charge'))}</h2>
         <p class="lead">${esc(t('charge_lead'))}</p>
         <div class="figs big" id="obc-charge"></div>
@@ -116,6 +120,11 @@ export const tab = {
       fig(t('tbat'), hk && hk.temp_bat_ccel != null ? hk.temp_bat_ccel / 100 : null, 1, '°C') +
       fig(t('text'), hk && hk.temp_ext_ccel != null ? hk.temp_ext_ccel / 100 : null, 1, '°C') +
       fig(t('tsoc'), hk && hk.temp_soc_ccel != null ? hk.temp_soc_ccel / 100 : null, 1, '°C'));
+    // ADR-0026: what obcd drives, from the HK's flags; never the last click.
+    const heat = hk && hk.heater_on != null ? hk.heater_on : null;
+    setHTML(document.getElementById('obc-heater'), heat == null
+      ? `<span class="chip"><i></i>${esc(t('heater_wait'))}</span>`
+      : `<span class="chip ${heat ? 'warn' : ''}"><i></i>${esc(t(heat ? 'heater_on' : 'heater_off'))}</span>`);
     const b = st && st.battery;
     const dur = (s) => (s == null ? null : fmtAge(s));
     const figText = (label, text) =>
@@ -144,6 +153,7 @@ export const tab = {
       [t('obc_linked'), yn(hk.obc_linked)],
       [t('adsb_linked'), yn(hk.adsb_linked)],
       [t('dump1090_up'), yn(hk.dump1090_up)],
+      [t('heater'), yn(hk.heater_on)],
       [t('soc_v'), b && b.soc_v_pct != null ? fmtNum(b.soc_v_pct, 0) + ' %' : '—'],
       [t('d1_drop'), b && b.diode_v != null ? fmtNum(b.diode_v, 2) + ' V' : '—'],
       [t('r_model'), b ? `${b.r_measured_ohm != null ? fmtNum(b.r_measured_ohm, 2) : '—'} / ${fmtNum(b.r_ohm, 2)} Ω` : '—'],

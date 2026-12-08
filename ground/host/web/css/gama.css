@@ -364,3 +364,6 @@ canvas.spark.tall { height: 200px; margin-top: 12px; }
 /* ---- AOCS slot ---- */
 .slot { width: 100%; height: 720px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
 .att { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* The battery heaters on the OBC tab (ADR-0026): their state from the HK and the two commands. */
+.heater-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.heater-row .lbl { font-weight: 700; margin-right: 4px; }

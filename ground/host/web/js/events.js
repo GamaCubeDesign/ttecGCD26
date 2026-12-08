@@ -113,6 +113,7 @@ const DETAIL = {
         [t('uptime'), d.uptime_s == null ? dash : fmtAge(d.uptime_s)], [t('adsb_msgs'), val(d.adsb_msgs)],
         [t('ev_hf_obc'), yes(d.obc_linked)], [t('ev_hf_adsb'), yes(d.adsb_linked)],
         [t('ev_hf_time'), yes(d.time_synced)], [t('ev_hf_dump'), yes(d.dump1090_up)],
+        [t('ev_hf_heater'), yes(d.heater_on)],
       ]) + meta(d);
     },
   },

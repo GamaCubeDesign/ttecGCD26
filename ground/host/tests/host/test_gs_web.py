@@ -39,12 +39,12 @@ class TestCommands(unittest.TestCase):
     def test_allowed(self):
         for cmd in ("ping 3", "hk", "stat", "roster", "time", "stop", "stream 5", "stream 2.5",
                     "rate fast", "mode mission_adsb", "mode downlink", "mode survival",
-                    "mode task_done"):
+                    "mode task_done", "heater on", "heater off"):
             self.assertIsNone(gs_web.check_command(cmd, False), cmd)
 
     def test_refused(self):
         for cmd in ("shutdown confirm", "deafen 10", "quit", "set power 20", "ping", "ping 3; hk",
-                    "mode 1", "rate turbo", "hk\nquit", "", None, 5):
+                    "mode 1", "rate turbo", "hk\nquit", "", None, 5, "heater", "heater 1", "mode 8"):
             self.assertIsNotNone(gs_web.check_command(cmd, True), repr(cmd))
 
     def test_mechanism_and_aocs_need_arming(self):
@@ -124,6 +124,9 @@ class TestState(unittest.TestCase):
         h = self.s.snapshot()["hk"]
         self.assertEqual((h["obc_linked"], h["adsb_linked"], h["time_synced"], h["dump1090_up"]),
                          (False, False, True, True))
+        self.assertFalse(h["heater_on"])
+        self.s.feed(dict(hk(), flags=16))                      # GAMA_HK_F_HEATER_ON (ADR-0026)
+        self.assertTrue(self.s.snapshot()["hk"]["heater_on"])
         self.s.feed(dict(hk(), battery_mv=65535, current_ma=-32768))
         text = self.s.snapshot()["log"][-1]["text"]
         self.assertEqual(text, "hk: PRE_TEST · 25.9 °C · 42.9 °C SoC")
