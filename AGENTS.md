@@ -132,7 +132,7 @@ These come from concrete defects in `ultima_missao/`. Each cites where.
    (`Module.cpp:139`), stalling the whole process. `ttcd` uses `epoll` with
    `timerfd`/`eventfd`/`signalfd`.
 3. **The OBC's main loop never waits.** It runs the mission modes; one
-   blocking call stalls every mode transition and the heaters' thermostat.
+   blocking call stalls every mode transition and the heaters' sensor guard.
    The single slow read, the DS18B20's ~750 ms conversion, runs in its own
    thread (PLANO D9). The previous OBC code slept 1 s per cycle.
 4. **No hardcoded paths.** Config from file plus argv override. The previous
