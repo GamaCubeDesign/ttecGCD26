@@ -25,7 +25,7 @@ arquitetura sai daí (`docs/budgets/data-budget.md`, ADR-0003).
 | `flight/radio/` | Driver do SX1278 e os rádios real e simulado (UDP) | Pi | pronto |
 | `flight/libipc/` | Transporte IPC entre os processos de bordo | Pi | pronto |
 | `flight/adsbd/` | Payload ADS-B: supervisiona o `dump1090-fa`, grava o registro de bordo e manda retratos ao `ttcd` | Pi | pronto; com o SDR em 09/10 |
-| `flight/obcd/` | Computador de bordo: modos da missão, burn-wire, termostato, sensores da bateria, o I²C emprestado ao AOCS | Pi | pronto; **nunca rodou em hardware** |
+| `flight/obcd/` | Computador de bordo: modos da missão, burn-wire, aquecedores por telecomando, sensores da bateria, o I²C emprestado ao AOCS | Pi | pronto; **nunca rodou em hardware** |
 | `flight/conf/obc-v2/` | A configuração de voo da placa nova do OBC | Pi | pronta; conferida contra os layouts |
 | `ground/console/` | O console da ground station, o mesmo no PC e na ESP32 | Pi, PC, ESP32 | pronto |
 | `ground/esp32/` | Firmware da ground station (ESP-IDF, no Docker); `ground/esp32-tests/` roda as suítes portáveis na ESP32 | ESP32 | compila; passa no QEMU; **nunca rodou na placa** |

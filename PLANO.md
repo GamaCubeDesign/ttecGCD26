@@ -83,7 +83,7 @@ em `docs/relatorios/2026-11-03-pendencias-placas.html`.
 | D1 | `PRE_TEST` é o centro: todo modo, inclusive `ENV_SURVIVAL`, só é alcançado a partir dele e volta a ele | 2.1 |
 | D2 | Cada tarefa gera o seu `EV_TASK_DONE`: implantação → o próprio OBC; AOCS → o ESP32; downlink → o `ttcd`; sobrevivência → telecomando | 2.1, 1.2 |
 | D3 | Burn-wire: GPIO ligado por 5 s (configurável), uma tentativa por entrada no modo, só na entrada de `BASIC_INTERMEDIATE`, nunca no boot; o GPIO desliga se o processo morrer | 2.1, 2.3 |
-| D4 | Aquecedores comandados pelo software do OBC (não há termostato nas placas): liga abaixo de 10 °C, desliga acima de 12 °C, em todos os modos; sensor falhou → desligado, com registro | 2.1, 2.3 |
+| D4 | Aquecedores comandados pelo software do OBC (não há termostato nas placas): ~~liga abaixo de 10 °C, desliga acima de 12 °C~~ **desde 27/11 só por telecomando** (`SET_HEATER`, ADR-0026), em todos os modos; sensor falhou → desligado, com registro; o estado desce no HK | 2.1, 2.3 |
 | D5 | Reinício no meio da missão volta a `PRE_TEST`, sem retomar os 600 s | 2.1 |
 | D6 | `IPC_TELEMETRY` a cada 1 s; valor reservado para "sem dado" | 1.1, 2.2 |
 | D7 | Log do OBC em JSON por linha, no formato dos logs do `ttcd`/`adsbd` (tempo monotônico + âncora da ground) | 2.2 |
@@ -182,7 +182,8 @@ que derruba o OBC quando falha e o formato de log em português (D7).
 - [x] Burn-wire na entrada de `BASIC_INTERMEDIATE` (D3), seguido de
       `EV_TASK_DONE`
 - [x] Termostato com histerese 10 → 12 °C em todos os modos, sensor em falha
-      → desligado (D4)
+      → desligado (D4) — trocado em 27/11 por liga/desliga por telecomando,
+      sensor em falha → desligado, estado no HK (ADR-0026)
 - [x] Boot e reinício em `PRE_TEST` (D5)
 - [x] Toda transição no log, com tempo monotônico e âncora (OBC-5, OBC-9)
 - [x] Testes do núcleo em tempo virtual, cobrindo cada aresta da Figura 44
