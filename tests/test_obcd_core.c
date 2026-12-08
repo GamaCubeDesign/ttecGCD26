@@ -1,7 +1,8 @@
 /*
  * The obcd core on a virtual clock: every edge of the CDR's Figure 44, the
- * events each mode refuses, the burn-wire, the deadlines, the thermostat
- * and the telemetry it sends ttcd (OBC-5, OBC-6, OBC-7; PLANO D1-D6).
+ * events each mode refuses, the burn-wire, the deadlines, the heaters by
+ * telecommand (ADR-0026) and the telemetry it sends ttcd (OBC-5, OBC-6,
+ * OBC-7; PLANO D1-D6).
  */
 
 #include "test_util.h"
@@ -98,14 +99,21 @@ static const obcd_ops_t OPS = { .ctx = NULL, .ipc_send = h_ipc, .log = h_log,
 static obcd_core_t C;
 static obcd_params_t P;
 
-static void boot(void)
+static void boot_with(const obcd_params_t *p)
 {
     memset(&H, 0, sizeof(H));
     H.now = T0;
     H.burnwire = H.heater = true;             /* whatever a previous run left */
-    obcd_params_default(&P);
+    P = *p;
     obcd_init(&C, &P, &OPS, H.now);
     obcd_on_ipc_link(&C, H.now, true);
+}
+
+static void boot(void)
+{
+    obcd_params_t p;
+    obcd_params_default(&p);
+    boot_with(&p);
 }
 
 /* Runs the core's timers up to `until`, as the shell's timerfd would. */
@@ -466,38 +474,76 @@ int main(void)
         CHECK_EQ_INT(C.mode, GAMA_OBC_ST_PRE_TEST);
     }
 
-    TEST_GROUP("obcd: thermostat on below 10 degC, off above 12, holding between (D4)");
+    TEST_GROUP("obcd: no thermostat: the temperature alone never moves the heaters (ADR-0026)");
     {
         boot();
-        obcd_on_battery_temp(&C, H.now, true, 1500);
+        obcd_on_battery_temp(&C, H.now, true, -2000);          /* -20 degC: still off */
+        run_to(H.now + 60000);
         CHECK(!H.heater);
-        obcd_on_battery_temp(&C, H.now, true, 999);
+        CHECK_EQ_INT(count_log("heater"), 1);                  /* boot only */
+        CHECK_EQ_INT(last_telemetry().flags, 0);
+    }
+
+    TEST_GROUP("obcd: on and off by telecommand, whatever the temperature (ADR-0026)");
+    {
+        boot();
+        obcd_on_battery_temp(&C, H.now, true, 4000);           /* 40 degC: on all the same */
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
         CHECK(H.heater);
-        obcd_on_battery_temp(&C, H.now, true, 1100);           /* between: holds */
+        CHECK(strstr(last_fields("heater"), "\"why\":\"telecommand\"") != NULL);
+        run_to(H.now + 2000);
+        CHECK_EQ_INT(last_telemetry().flags, GAMA_IPC_TEL_F_HEATER_ON);
+        obcd_on_battery_temp(&C, H.now, true, 4500);           /* warmer: stays on */
         CHECK(H.heater);
-        obcd_on_battery_temp(&C, H.now, true, 1200);           /* not above yet */
-        CHECK(H.heater);
-        obcd_on_battery_temp(&C, H.now, true, 1201);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_OFF);
         CHECK(!H.heater);
-        obcd_on_battery_temp(&C, H.now, true, 1100);           /* between, from above */
-        CHECK(!H.heater);
+        run_to(H.now + 2000);
+        CHECK_EQ_INT(last_telemetry().flags, 0);
         CHECK_EQ_INT(count_log("heater"), 3);                  /* boot, on, off */
+        /* Not mode events: no transition, nothing refused. */
+        CHECK_EQ_INT(C.mode, GAMA_OBC_ST_PRE_TEST);
+        CHECK_EQ_INT(C.n.refused, 0);
+        CHECK_EQ_INT(C.n.events, 0);
+        /* A repeated command drives the line again (a retry of a failed write). */
+        int writes = H.heater_writes;
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_OFF);
+        CHECK_EQ_INT(H.heater_writes, writes + 1);
     }
 
-    TEST_GROUP("obcd: in every mode, including MISSION_ADSB and ENV_SURVIVAL");
-    {
-        boot();
-        event_from_ttcd(GAMA_OBC_EV_TC_SURVIVAL);
-        obcd_on_battery_temp(&C, H.now, true, -500);
-        CHECK(H.heater);
-        event_from_ttcd(GAMA_OBC_EV_TASK_DONE);
-        CHECK(H.heater);                                       /* modes do not touch it */
-    }
-
-    TEST_GROUP("obcd: a failed or silent sensor turns the heaters off, logged once (D4)");
+    TEST_GROUP("obcd: in every mode, and the modes do not touch it");
     {
         boot();
         obcd_on_battery_temp(&C, H.now, true, 500);
+        event_from_ttcd(GAMA_OBC_EV_TC_SURVIVAL);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        CHECK(H.heater);
+        CHECK_EQ_INT(C.mode, GAMA_OBC_ST_ENV_SURVIVAL);
+        event_from_ttcd(GAMA_OBC_EV_TASK_DONE);
+        CHECK(H.heater);
+        event_from_ttcd(GAMA_OBC_EV_TC_MISSION_ADSB);
+        CHECK_EQ_INT(C.mode, GAMA_OBC_ST_MISSION_ADSB);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_OFF);
+        CHECK(!H.heater);
+        CHECK_EQ_INT(C.mode, GAMA_OBC_ST_MISSION_ADSB);
+    }
+
+    TEST_GROUP("obcd: on is refused without a valid temperature, and said so");
+    {
+        boot();                                                /* no reading yet */
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        CHECK(!H.heater);
+        CHECK_EQ_INT(C.n.heater_refused, 1);
+        CHECK_EQ_INT(count_log("heater_refused"), 1);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_OFF);            /* off always works */
+        CHECK(!H.heater);
+        CHECK_EQ_INT(C.n.heater_refused, 1);
+    }
+
+    TEST_GROUP("obcd: a failed or silent sensor turns the heaters off, logged once, and they stay off");
+    {
+        boot();
+        obcd_on_battery_temp(&C, H.now, true, 500);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
         CHECK(H.heater);
         int faults = count_log("temp_fault");
         obcd_on_battery_temp(&C, H.now + 1000, false, 0);       /* one failure: last value holds */
@@ -505,13 +551,78 @@ int main(void)
         /* No good reading for longer than temp_stale: off. */
         run_to(H.now + P.temp_stale + 1);
         CHECK(!H.heater);
+        CHECK(strstr(last_fields("heater"), "\"why\":\"sensor fault\"") != NULL);
         CHECK_EQ_INT(count_log("temp_fault"), faults + 1);
         run_to(H.now + 30000);
         CHECK_EQ_INT(count_log("temp_fault"), faults + 1);     /* once per fault */
         CHECK_EQ_INT(last_telemetry().temp_bat_ccel, GAMA_NO_DATA_I16);
+        CHECK_EQ_INT(last_telemetry().flags, 0);               /* the ground sees it off */
         obcd_on_battery_temp(&C, H.now, true, 700);            /* back */
-        CHECK(H.heater);
+        CHECK(!H.heater);                                      /* until the ground asks again */
         CHECK_EQ_INT(count_log("temp_ok"), 1);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        CHECK(H.heater);
+    }
+
+    TEST_GROUP("obcd: bench option: on with no sensor, and the time limit turns it off (ADR-0026)");
+    {
+        obcd_params_t p;
+        obcd_params_default(&p);
+        p.heater_without_sensor = true;
+        p.heater_max_on = 300000;
+        boot_with(&p);                                         /* no reading at all */
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        CHECK(H.heater);
+        CHECK_EQ_INT(C.n.heater_refused, 0);
+        run_to(H.now + 299000);
+        CHECK(H.heater);                                       /* the sensor fault does not stop it */
+        CHECK_EQ_INT(last_telemetry().flags, GAMA_IPC_TEL_F_HEATER_ON);
+        run_to(H.now + 2000);
+        CHECK(!H.heater);
+        CHECK(strstr(last_fields("heater"), "\"why\":\"max on time\"") != NULL);
+        /* A new "on" starts the limit again. */
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        run_to(H.now + 200000);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        run_to(H.now + 200000);
+        CHECK(H.heater);
+    }
+
+    TEST_GROUP("obcd: bench option with no time limit: on until the ground says off");
+    {
+        obcd_params_t p;
+        obcd_params_default(&p);
+        p.heater_without_sensor = true;
+        boot_with(&p);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        run_to(H.now + 3600000);
+        CHECK(H.heater);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_OFF);
+        CHECK(!H.heater);
+    }
+
+    TEST_GROUP("obcd: the time limit holds with the sensor too");
+    {
+        obcd_params_t p;
+        obcd_params_default(&p);
+        p.heater_max_on = 60000;
+        boot_with(&p);
+        obcd_on_battery_temp(&C, H.now, true, 500);
+        event_from_ttcd(GAMA_OBC_EV_TC_HEATER_ON);
+        for (int i = 0; i < 70; i++) {                         /* the sensor keeps reading */
+            run_to(H.now + 1000);
+            obcd_on_battery_temp(&C, H.now, true, 600);
+        }
+        CHECK(!H.heater);
+    }
+
+    TEST_GROUP("obcd: a heater event posted as a mode event is refused (Figure 44 has none)");
+    {
+        boot();
+        obcd_on_battery_temp(&C, H.now, true, 500);
+        obcd_post_event(&C, H.now, GAMA_OBC_EV_TC_HEATER_ON, "test");
+        CHECK(!H.heater);
+        CHECK_EQ_INT(C.n.refused, 1);
     }
 
     TEST_GROUP("obcd: IPC_TELEMETRY every second, with 'no data' for what was not measured (D6)");

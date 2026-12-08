@@ -240,23 +240,31 @@ int main(int argc, char **argv)
         CHECK_EQ_INT(count_in_log("\"event\":\"sensor\",\"which\":\"ina219\",\"ok\":false"), 1);
         CHECK_EQ_INT(count_in_log("\"event\":\"sensor\",\"which\":\"ds18b20\",\"ok\":true"), 1);
         CHECK_EQ_INT(count_in_log("\"which\":\"ds18b20\",\"found\":1,\"path\":"), 1);   /* auto */
-        /* 8.5 degC: the thermostat asks for heat, with no line to drive (D4). */
-        CHECK_EQ_INT(count_in_log("\"event\":\"heater\",\"on\":true,\"why\":\"cold\""), 1);
+        /* 8.5 degC: no thermostat any more, nothing asks for heat (ADR-0026). */
+        CHECK_EQ_INT(count_in_log("\"event\":\"heater\",\"on\":true"), 0);
     }
 
-    TEST_GROUP("obcd integration: the thermostat follows the file; a CRC failure goes stale, then off");
+    TEST_GROUP("obcd integration: the heaters by telecommand; a CRC failure goes stale, then off");
     {
         write_w1(12500, "YES");
         want_temp = 1250;
         listen_obcd(fd, 2500, temp_is);
         CHECK_EQ_INT(S.tel.temp_bat_ccel, 1250);
-        CHECK_EQ_INT(count_in_log("\"event\":\"heater\",\"on\":false,\"why\":\"warm\""), 1);
+        send_event(fd, GAMA_OBC_EV_TC_HEATER_ON);
+        listen_obcd(fd, 1500, NULL);
+        /* No line configured: asked, logged as not driven, and the telemetry
+         * does not claim it is on. */
+        CHECK_EQ_INT(count_in_log("\"event\":\"heater\",\"on\":true,\"why\":\"telecommand\""), 1);
+        CHECK_EQ_INT(count_in_log("\"why\":\"telecommand\",\"temp_ccel\":1250,\"driven\":false"), 1);
+        CHECK_EQ_INT(S.tel.flags, 0);
+        CHECK_EQ_INT(S.mode, GAMA_OBC_ST_PRE_TEST);            /* not a mode event */
         write_w1(5000, "NO");
         want_temp = GAMA_NO_DATA_I16;
         listen_obcd(fd, 4000, temp_is);
         CHECK_EQ_INT(S.tel.temp_bat_ccel, GAMA_NO_DATA_I16);
         CHECK_EQ_INT(count_in_log("\"event\":\"temp_fault\""), 1);
         CHECK_EQ_INT(count_in_log("\"which\":\"ds18b20\",\"ok\":false,\"why\":\"CRC\""), 1);
+        CHECK_EQ_INT(count_in_log("\"event\":\"heater\",\"on\":false,\"why\":\"sensor fault\""), 1);
     }
 
     TEST_GROUP("obcd integration: SET_MODE events walk Figure 44; an invalid one is refused");

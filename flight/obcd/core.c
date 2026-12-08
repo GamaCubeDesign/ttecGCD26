@@ -12,8 +12,10 @@
  *                       result; EV_TASK_DONE when the result is in, or at
  *                       once without an ESP32.
  *   MISSION_ADSB        EV_ADSB_TIMEOUT adsb_timeout after entry (OBC-6).
- *   every mode          the heaters' thermostat (D4) and IPC_TELEMETRY
- *                       every second (D6).
+ *   every mode          the heaters, on and off by telecommand alone, off
+ *                       by themselves when the battery sensor fails
+ *                       (ADR-0026, superseding D4's thermostat), and
+ *                       IPC_TELEMETRY every second (D6).
  *
  * Leaving BASIC_INTERMEDIATE by any edge turns the burn-wire off: a ground
  * telecommand that ends the mode early must not leave it burning.
@@ -38,9 +40,9 @@ void obcd_params_default(obcd_params_t *p)
     p->aocs_timeout     = 300000;   /* placeholder until the AOCS team answers (ICD §6) */
     p->aocs_hold        = 60000;
     p->aocs_azimuth_cdeg = 0;
-    p->heater_on_below  = 1000;
-    p->heater_off_above = 1200;
     p->temp_stale       = 10000;
+    p->heater_without_sensor = false;   /* bench only (ADR-0026) */
+    p->heater_max_on    = 0;
     p->power_stale      = 5000;
     p->report_period    = 60000;
 }
@@ -114,6 +116,7 @@ static void set_heater(obcd_core_t *c, uint64_t now, bool on, const char *why)
     }
     bool changed = on != c->heater_on;
     c->heater_on = on;
+    c->heater_driven = r == 0;
     if (changed || r != 0) {
         core_log(c, now, "heater", "\"on\":%s,\"why\":\"%s\",\"temp_ccel\":%d,\"driven\":%s",
                  on ? "true" : "false", why,
@@ -302,34 +305,52 @@ void obcd_post_event(obcd_core_t *c, uint64_t now, uint8_t event, const char *by
     enter(c, now);
 }
 
-/* ------------------------------ thermostat ------------------------------ */
+/* -------------------------------- heaters ------------------------------- */
 
-/* D4: hysteresis between heater_on_below and heater_off_above, in every
- * mode. Without a valid reading the heaters are off: a failed sensor must
- * not leave them heating a battery nobody is measuring. */
-static void thermostat(obcd_core_t *c, uint64_t now)
+static bool temp_valid(const obcd_core_t *c, uint64_t now)
 {
-    bool valid = c->have_temp && now - c->temp_at <= c->p.temp_stale;
-    if (!valid) {
+    return c->have_temp && now - c->temp_at <= c->p.temp_stale;
+}
+
+/* ADR-0026: no thermostat. The heaters change only by telecommand, but
+ * without a valid reading they are off: a failed sensor must not leave them
+ * heating a battery nobody is measuring. They stay off once the sensor is
+ * back, until the ground asks again. */
+static void heater_guard(obcd_core_t *c, uint64_t now)
+{
+    if (!temp_valid(c, now)) {
         if (!c->temp_fault) {
             c->temp_fault = true;
             core_log(c, now, "temp_fault", "\"have\":%s,\"age_ms\":%" PRIu64,
                      c->have_temp ? "true" : "false", c->have_temp ? now - c->temp_at : 0u);
         }
-        if (c->heater_on) {
+        if (c->heater_on && !c->p.heater_without_sensor) {
             set_heater(c, now, false, "sensor fault");
         }
-        return;
-    }
-    if (c->temp_fault) {
+    } else if (c->temp_fault) {
         c->temp_fault = false;
         core_log(c, now, "temp_ok", "\"temp_ccel\":%d", c->temp_bat_ccel);
     }
-    if (!c->heater_on && c->temp_bat_ccel < c->p.heater_on_below) {
-        set_heater(c, now, true, "cold");
-    } else if (c->heater_on && c->temp_bat_ccel > c->p.heater_off_above) {
-        set_heater(c, now, false, "warm");
+    if (c->heater_on && c->p.heater_max_on > 0 && now - c->heater_since >= c->p.heater_max_on) {
+        set_heater(c, now, false, "max on time");
     }
+}
+
+/* SET_HEATER from the ground, through ttcd. On is refused without a valid
+ * reading (the guard would turn it off again at once); off always works. */
+static void heater_command(obcd_core_t *c, uint64_t now, bool on)
+{
+    if (on && !temp_valid(c, now) && !c->p.heater_without_sensor) {
+        c->n.heater_refused++;
+        core_log(c, now, "heater_refused", "\"why\":\"no valid temperature\",\"have\":%s",
+                 c->have_temp ? "true" : "false");
+        return;
+    }
+    /* Driven again even if already in that state: a telecommand is also a
+     * way to retry a write that failed. */
+    c->heater_on = !on;                  /* so that set_heater logs it */
+    c->heater_since = now;               /* a new "on" starts the limit again */
+    set_heater(c, now, on, "telecommand");
 }
 
 /* ------------------------------- the API -------------------------------- */
@@ -354,10 +375,10 @@ void obcd_init(obcd_core_t *c, const obcd_params_t *p, const obcd_ops_t *ops, ui
     set_heater(c, now, false, "boot");
     core_log(c, now, "boot",
              "\"mode\":\"PRE_TEST\",\"adsb_timeout_ms\":%" PRIu32 ",\"burnwire_ms\":%" PRIu32
-             ",\"aocs_timeout_ms\":%" PRIu32 ",\"heater_on_below_ccel\":%d"
-             ",\"heater_off_above_ccel\":%d",
+             ",\"aocs_timeout_ms\":%" PRIu32 ",\"heater\":\"telecommand\""
+             ",\"heater_without_sensor\":%s,\"heater_max_on_ms\":%" PRIu32,
              p->adsb_timeout, p->burnwire_on, p->aocs_timeout,
-             p->heater_on_below, p->heater_off_above);
+             p->heater_without_sensor ? "true" : "false", p->heater_max_on);
 }
 
 void obcd_on_ipc_link(obcd_core_t *c, uint64_t now, bool up)
@@ -379,7 +400,12 @@ void obcd_on_ipc_frame(obcd_core_t *c, uint64_t now, const uint8_t *buf, size_t 
         return;
     }
     if (f.type == GAMA_FRAME_IPC_TC_EVENT && f.len == GAMA_IPC_TC_EVENT_LEN) {
-        obcd_post_event(c, now, f.payload[0], "ttcd");
+        uint8_t ev = f.payload[0];
+        if (ev == GAMA_OBC_EV_TC_HEATER_ON || ev == GAMA_OBC_EV_TC_HEATER_OFF) {
+            heater_command(c, now, ev == GAMA_OBC_EV_TC_HEATER_ON);   /* any mode */
+            return;
+        }
+        obcd_post_event(c, now, ev, "ttcd");
         return;
     }
     if (f.type == GAMA_FRAME_IPC_TIME_SET) {
@@ -427,14 +453,14 @@ void obcd_on_battery_temp(obcd_core_t *c, uint64_t now, bool ok, int16_t ccel)
     } else {
         c->n.temp_failures++;
     }
-    thermostat(c, now);
+    heater_guard(c, now);
 }
 
 void obcd_telemetry(const obcd_core_t *c, uint64_t now, gama_ipc_telemetry_t *t)
 {
     bool power = !c->bus_lent && c->have_power && now - c->power_at <= c->p.power_stale;
     bool attitude = c->have_attitude && now - c->attitude_at <= c->p.aocs_hold;
-    bool temp = c->have_temp && now - c->temp_at <= c->p.temp_stale;
+    bool temp = temp_valid(c, now);
     t->battery_mv    = power ? c->battery_mv : GAMA_NO_DATA_U16;
     t->current_ma    = power ? c->current_ma : GAMA_NO_DATA_I16;
     t->temp_bat_ccel = temp ? c->temp_bat_ccel : GAMA_NO_DATA_I16;   /* HLR-EPS-04 */
@@ -444,6 +470,8 @@ void obcd_telemetry(const obcd_core_t *c, uint64_t now, gama_ipc_telemetry_t *t)
     t->roll_cdeg     = attitude ? c->roll_cdeg : GAMA_NO_DATA_I16;
     t->pitch_cdeg    = attitude ? c->pitch_cdeg : GAMA_NO_DATA_I16;
     t->yaw_cdeg      = attitude ? c->yaw_cdeg : GAMA_NO_DATA_I16;
+    /* ADR-0026: on only if the line really went high, not merely asked. */
+    t->flags         = c->heater_on && c->heater_driven ? GAMA_IPC_TEL_F_HEATER_ON : 0u;
 }
 
 void obcd_on_tick(obcd_core_t *c, uint64_t now)
@@ -468,7 +496,7 @@ void obcd_on_tick(obcd_core_t *c, uint64_t now)
     }
     /* A sensor that stops reporting is noticed here, not only on its next
      * (failed) reading: the thread reading it may itself be stuck. */
-    thermostat(c, now);
+    heater_guard(c, now);
     if (now >= c->next_report) {
         gama_ipc_telemetry_t t;
         obcd_telemetry(c, now, &t);
@@ -476,11 +504,12 @@ void obcd_on_tick(obcd_core_t *c, uint64_t now)
                  "\"mode\":\"%s\",\"battery_mv\":%u,\"current_ma\":%d,\"temp_bat_ccel\":%d"
                  ",\"heater\":%s,\"events\":%" PRIu32 ",\"refused\":%" PRIu32
                  ",\"power_failures\":%" PRIu32 ",\"temp_failures\":%" PRIu32
-                 ",\"output_failures\":%" PRIu32 ",\"ipc_tx_drops\":%" PRIu32,
+                 ",\"output_failures\":%" PRIu32 ",\"heater_refused\":%" PRIu32
+                 ",\"ipc_tx_drops\":%" PRIu32,
                  gama_obc_state_name(c->mode), t.battery_mv, t.current_ma, t.temp_bat_ccel,
                  c->heater_on ? "true" : "false", c->n.events, c->n.refused,
                  c->n.power_failures, c->n.temp_failures, c->n.output_failures,
-                 c->n.ipc_tx_drops);
+                 c->n.heater_refused, c->n.ipc_tx_drops);
         c->next_report = now + c->p.report_period;
     }
 }
@@ -501,6 +530,9 @@ uint64_t obcd_next_deadline(const obcd_core_t *c)
     }
     if (c->have_temp && !c->temp_fault) {
         d = min_u64(d, c->temp_at + c->p.temp_stale + 1u);
+    }
+    if (c->heater_on && c->p.heater_max_on > 0) {
+        d = min_u64(d, c->heater_since + c->p.heater_max_on);
     }
     return d;
 }

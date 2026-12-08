@@ -1,7 +1,8 @@
 /*
  * config.h — obcd configuration: `key = value` lines, overridable one key at
  * a time from the command line (-o key=value), exactly like ttcd's and
- * adsbd's. An unknown key is an error, not a warning.
+ * adsbd's. An unknown key is an error, not a warning; the thermostat's two
+ * keys, gone with it (ADR-0026), are read and ignored, and obcd warns.
  *
  * No pin and no bus is compiled in (AGENTS.md, hard rule 4, and the wiring
  * defects of the boards as fabricated): an output whose line is not set, or
@@ -47,6 +48,10 @@ typedef struct {
     char     gpio_chip[64];
     int32_t  burnwire_line;         /* OBCD_LINE_NONE: not connected           */
     int32_t  heater_line;
+
+    /* heater_on_below_ccel or heater_off_above_ccel was set: an obcd.conf
+     * from before ADR-0026. Accepted so that obcd still starts. */
+    int      obsolete_thermostat_keys;
 
     obcd_params_t p;
 } obcd_config_t;

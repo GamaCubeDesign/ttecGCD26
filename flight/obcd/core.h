@@ -55,9 +55,13 @@ typedef struct {
                                     ESP32's max_task plus the lease's margins */
     uint32_t aocs_hold;          /* the task's attitude stays in telemetry    */
     uint16_t aocs_azimuth_cdeg;  /* the azimuth the START asks for            */
-    int16_t  heater_on_below;    /* thermostat (D4): on below 10.00 degC      */
-    int16_t  heater_off_above;   /* ... off above 12.00 degC                  */
-    uint32_t temp_stale;         /* no battery reading this long: sensor failed */
+    uint32_t temp_stale;         /* no battery reading this long: sensor
+                                    failed, heaters off (ADR-0026)            */
+    /* Bench only, off by default (ADR-0026): the heaters may go on with no
+     * valid reading, and a failed sensor does not turn them off; only the
+     * ground (and heater_max_on, if set) turns them off then. */
+    bool     heater_without_sensor;
+    uint32_t heater_max_on;      /* on this long: off by itself; 0 no limit   */
     uint32_t power_stale;        /* no INA219 reading this long: no data      */
     uint32_t report_period;      /* sensors and counters into the log         */
 } obcd_params_t;
@@ -98,6 +102,8 @@ typedef struct {
     uint32_t power_failures;    /* INA219 readings that failed               */
     uint32_t temp_failures;     /* DS18B20 readings that failed              */
     uint32_t output_failures;   /* burn-wire or heater writes that failed    */
+    uint32_t heater_refused;    /* heater-on telecommands without a valid
+                                   temperature (ADR-0026)                    */
     uint32_t aocs_tasks;        /* STARTs the ESP32 took                     */
     uint32_t aocs_no_result;    /* leases whose result could not be read     */
 } obcd_counters_t;
@@ -133,7 +139,9 @@ typedef struct {
     int16_t  temp_bat_ccel;
     bool     temp_fault;         /* logged once per fault, cleared on recovery */
 
-    bool     heater_on;
+    bool     heater_on;          /* wanted on; only a telecommand sets it   */
+    bool     heater_driven;      /* the last write to its line succeeded    */
+    uint64_t heater_since;       /* the last telecommand that turned it on  */
 
     bool     ipc_up;
     uint16_t ipc_seq;

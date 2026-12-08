@@ -16,12 +16,12 @@ fixos no binário, o `sdr.c` (o SDR é do `adsbd`), o rádio (é do `ttcd`) e o
 
 | Modo | O que o `obcd` faz | Como sai |
 |---|---|---|
-| `PRE_TEST` | nada além do termostato e da telemetria; é o centro (D1) | `SET_MODE` para qualquer outro |
+| `PRE_TEST` | nada além da telemetria (os aquecedores seguem o telecomando em todo modo); é o centro (D1) | `SET_MODE` para qualquer outro |
 | `BASIC_INTERMEDIATE` | burn-wire ligado por `burnwire_ms` (5 s), uma vez por entrada (D3) | sozinho, no fim do pulso (`EV_TASK_DONE` do próprio `obcd`) |
 | `ADVANCED_AOCS` | manda o START ao ESP32 do AOCS e lhe empresta o I²C pela tarefa (ADR-0017); no empréstimo, tensão e corrente vão "sem dado"; a atitude do resultado vai no HK por `aocs_hold_ms` | sozinho, quando o resultado é lido no fim do empréstimo (250 ms + tarefa + 2 s, dentro de `aocs_timeout_ms`); na hora, se nenhum ESP32 responde ou se ele recusa |
 | `MISSION_ADSB` | conta 600 s (OBC-6); o decoder e os retratos seguem o modo pelo `ttcd` (ADR-0014) | `EV_ADSB_TIMEOUT` aos 600 s, ou `SET_MODE downlink` |
 | `MISSION_DOWNLINK` | nada: o `ttcd` manda o roster e as estatísticas | `EV_TASK_DONE` do `ttcd` |
-| `ENV_SURVIVAL` | nada além do termostato e da telemetria | `SET_MODE task_done` da ground |
+| `ENV_SURVIVAL` | nada além da telemetria | `SET_MODE task_done` da ground |
 
 Um evento que não vale no modo atual é recusado e registrado
 (`event_refused`). O ACK do `SET_MODE` na ground só diz que o `ttcd` o
@@ -56,12 +56,23 @@ foi acionado — a página e o `./gama deploy` dão isso como falha. Depende do
 SSH até a Pi (Wi-Fi), que a organização ainda precisa aceitar como "remote
 command".
 
-## Termostato (D4)
+## Aquecedores, só por telecomando (ADR-0026)
 
-Liga abaixo de `heater_on_below_ccel` (10,00 °C), desliga acima de
-`heater_off_above_ccel` (12,00 °C), em todos os modos. Sem leitura válida há
-mais de `temp_stale_ms`, ou com o sensor falhando, os aquecedores desligam, e
-o log diz uma vez (`temp_fault`, depois `temp_ok` quando volta).
+Não há mais termostato (era o D4: 10/12 °C). Os aquecedores ligam e desligam
+só pelo telecomando `SET_HEATER` (`heater on` / `heater off` no console e
+os botões da aba OBC da página), em qualquer modo; começam desligados no
+boot. A temperatura só vai na telemetria.
+
+Fica uma proteção: sem leitura válida há mais de `temp_stale_ms`, ou com o
+sensor falhando, eles desligam, e o log diz uma vez (`temp_fault`, depois
+`heater` com `"why":"sensor fault"`, e `temp_ok` quando volta). Continuam
+desligados quando o sensor volta, até a ground mandar de novo. Um `heater on`
+sem leitura válida é recusado (`heater_refused` no log e no `status`).
+
+O estado real (pedido ligado **e** a escrita no GPIO deu certo) desce no HK,
+bit 4 das flags (`GAMA_HK_F_HEATER_ON`). As chaves antigas
+`heater_on_below_ccel` e `heater_off_above_ccel` são lidas e ignoradas, com
+um aviso no stderr, para um `/etc/gama/obcd.conf` antigo não impedir o boot.
 
 ## Sensores e saídas
 
@@ -105,7 +116,7 @@ build/flight/obcd -c flight/obcd/obcd.conf.example --check-config
 ```
 
 - `test_obcd_core`: cada aresta da Figura 44, o que cada modo recusa, o
-  burn-wire, os prazos, o termostato com a histerese e com o sensor em falha,
+  burn-wire, os prazos, os aquecedores por telecomando e com o sensor em falha,
   a telemetria e o "sem dado". Tempo virtual.
 - `test_obcd_i2c_sched`: a linha do tempo do I²C contra um ESP32 e um INA219
   simulados, em tempo virtual; prova que a Pi não faz nenhuma transação de
@@ -128,7 +139,7 @@ build/flight/obcd -c flight/obcd/obcd.conf.example -o ipc_path=/tmp/ttec.sock -o
 ```
 
 e, noutro terminal, a ground: `make bench-gs RADIO=udp` e `mode mission_adsb`,
-`hk`, `mode downlink`... Para ver o termostato sem DS18B20, aponte `w1_path`
+`hk`, `mode downlink`... Para ver os aquecedores sem DS18B20 (`heater on` exige leitura), aponte `w1_path`
 para um arquivo com o formato do `w1_slave` (`flight/obcd/ds18b20.h`) e mude o
 `t=` à mão.
 

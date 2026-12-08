@@ -13,7 +13,7 @@
  *     INA219's readings, and the AOCS ESP32's START and STATUS frames, on
  *     the timeline of flight/obcd/i2c_sched.h, which lends the bus to the
  *     ESP32 for its task. A stuck bus stalls that thread, not the mode
- *     transitions or the thermostat. The loop sends it STARTs through a
+ *     transitions or the heaters' guard. The loop sends it STARTs through a
  *     second pipe.
  *
  * What it keeps alive: the connection to ttcd, retried every retry_ms, so
@@ -812,6 +812,10 @@ int main(int argc, char **argv)
     bool check_only;
     if (configure(argc, argv, &check_only) != 0) {
         return 2;
+    }
+    if (O.cfg.obsolete_thermostat_keys > 0) {
+        fprintf(stderr, "obcd: heater_on_below_ccel/heater_off_above_ccel ignored: "
+                        "the heaters go on and off by telecommand only (ADR-0026)\n");
     }
     if (check_only) {
         printf("configuration valid: ipc_path=%s i2c_dev=%s aocs_addr=0x%02x w1_path=%s "

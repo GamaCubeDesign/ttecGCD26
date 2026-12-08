@@ -26,10 +26,15 @@ aocs_hold_ms      = 60000      # the task's attitude stays in telemetry this lon
 # Empty: not kept, only for a bench with no ESP32.
 i2c_lease_path    = /var/lib/gama/obcd-i2c.lease
 
-# --- battery heaters (D4) ----------------------------------------------------
-heater_on_below_ccel  = 1000   # on below 10.00 degC
-heater_off_above_ccel = 1200   # off above 12.00 degC
+# --- battery heaters (ADR-0026) -----------------------------------------------
+# On and off by telecommand only (SET_HEATER, `heater on|off`): no thermostat.
+# They start off, and go off by themselves when the sensor fails; an "on"
+# without a valid reading is refused.
 temp_stale_ms         = 10000  # no good reading this long: sensor failed, heaters off
+heater_max_on_ms      = 0      # on this long: off by itself; 0 = no limit
+# Bench only: heaters on with no DS18B20 reading, a failed sensor does not
+# turn them off; only the ground (and heater_max_on_ms) turns them off.
+heater_without_sensor = 0
 
 # --- sensors -----------------------------------------------------------------
 # INA219, battery voltage and the satellite's load current (OBC-7), on the

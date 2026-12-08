@@ -23,8 +23,8 @@ User=gama
 Group=gama
 SupplementaryGroups=i2c gpio
 
-# The OBC runs the modes and the heaters' thermostat: always restart it, at
-# once. It comes back in PRE_TEST (D5) with both outputs off (D3).
+# The OBC runs the modes and drives the heaters: always restart it, at
+# once. It comes back in PRE_TEST (D5) with both outputs off (D3, ADR-0026).
 Restart=always
 RestartSec=1
 

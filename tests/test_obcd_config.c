@@ -16,8 +16,7 @@ int main(void)
         obcd_config_default(&c);
         CHECK_EQ_INT(c.p.adsb_timeout, 600000);          /* OBC-6 */
         CHECK_EQ_INT(c.p.burnwire_on, 5000);             /* D3 */
-        CHECK_EQ_INT(c.p.heater_on_below, 1000);         /* D4 */
-        CHECK_EQ_INT(c.p.heater_off_above, 1200);
+        CHECK_EQ_INT(c.obsolete_thermostat_keys, 0);     /* ADR-0026: no thermostat */
         CHECK_EQ_INT(c.p.telemetry_period, 1000);        /* D6 */
         CHECK_EQ_INT(c.burnwire_line, OBCD_LINE_NONE);
         CHECK_EQ_INT(c.heater_line, OBCD_LINE_NONE);
@@ -39,14 +38,11 @@ int main(void)
             "ina219_addr = 0x41          # A0 high\n"
             "w1_path = /sys/bus/w1/devices/28-0000/w1_slave\n"
             "burnwire_line = 22\n"
-            "heater_line = 23\n"
-            "heater_on_below_ccel = -500\n"
-            "heater_off_above_ccel = 300\n";
+            "heater_line = 23\n";
         CHECK_EQ_INT(obcd_config_parse(&c, text, err, sizeof(err)), 0);
         CHECK_EQ_INT(c.ina219_addr, 0x41);
         CHECK_EQ_INT(c.burnwire_line, 22);
         CHECK_EQ_INT(c.heater_line, 23);
-        CHECK_EQ_INT(c.p.heater_on_below, -500);
         CHECK_EQ_INT(obcd_config_validate(&c, err, sizeof(err)), 0);
         CHECK_EQ_INT(obcd_config_set(&c, "burnwire_line", "none", err, sizeof(err)), 0);
         CHECK_EQ_INT(c.burnwire_line, OBCD_LINE_NONE);
@@ -98,6 +94,29 @@ int main(void)
         CHECK_EQ_INT(obcd_config_validate(&c, err, sizeof(err)), -1);   /* relative */
     }
 
+    TEST_GROUP("obcd config: the thermostat's keys of an older file are ignored (ADR-0026)");
+    {
+        obcd_config_default(&c);
+        const char *text =
+            "heater_on_below_ccel  = 1000\n"
+            "heater_off_above_ccel = 1200\n";
+        CHECK_EQ_INT(obcd_config_parse(&c, text, err, sizeof(err)), 0);   /* obcd still starts */
+        CHECK_EQ_INT(c.obsolete_thermostat_keys, 2);
+        CHECK_EQ_INT(obcd_config_validate(&c, err, sizeof(err)), 0);
+    }
+
+    TEST_GROUP("obcd config: the bench option without a sensor, with or without a time limit");
+    {
+        obcd_config_default(&c);
+        CHECK(!c.p.heater_without_sensor);                   /* off on the flight */
+        CHECK_EQ_INT(c.p.heater_max_on, 0);
+        CHECK_EQ_INT(obcd_config_set(&c, "heater_without_sensor", "1", err, sizeof(err)), 0);
+        CHECK_EQ_INT(obcd_config_validate(&c, err, sizeof(err)), 0);
+        CHECK_EQ_INT(obcd_config_set(&c, "heater_max_on_ms", "300000", err, sizeof(err)), 0);
+        CHECK_EQ_INT(obcd_config_validate(&c, err, sizeof(err)), 0);
+        CHECK_EQ_INT(obcd_config_set(&c, "heater_without_sensor", "2", err, sizeof(err)), -1);
+    }
+
     TEST_GROUP("obcd config: unknown keys, bad numbers and contradictions are errors");
     {
         obcd_config_default(&c);
@@ -107,9 +126,6 @@ int main(void)
         CHECK_EQ_INT(obcd_config_set(&c, "burnwire_ms", "50", err, sizeof(err)), -1);
         CHECK_EQ_INT(obcd_config_set(&c, "heater_line", "22x", err, sizeof(err)), -1);
 
-        obcd_config_default(&c);
-        obcd_config_set(&c, "heater_on_below_ccel", "1300", err, sizeof(err));
-        CHECK_EQ_INT(obcd_config_validate(&c, err, sizeof(err)), -1);   /* on above off */
 
         obcd_config_default(&c);
         obcd_config_set(&c, "burnwire_line", "22", err, sizeof(err));

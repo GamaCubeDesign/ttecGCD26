@@ -128,9 +128,15 @@ int obcd_config_set(obcd_config_t *c, const char *key, const char *value,
     if (strcmp(key, "aocs_timeout_ms") == 0)       { INT(p.aocs_timeout, uint32_t, AOCS_MIN, AOCS_MAX); }
     if (strcmp(key, "aocs_hold_ms") == 0)          { INT(p.aocs_hold, uint32_t, 0, DAY_MS); }
     if (strcmp(key, "aocs_azimuth_cdeg") == 0)     { INT(p.aocs_azimuth_cdeg, uint16_t, 0, 35999); }
-    if (strcmp(key, "heater_on_below_ccel") == 0)  { INT(p.heater_on_below, int16_t, -5500, 12500); }
-    if (strcmp(key, "heater_off_above_ccel") == 0) { INT(p.heater_off_above, int16_t, -5500, 12500); }
+    /* ADR-0026: the thermostat is gone; an older obcd.conf must not stop
+     * the OBC from starting, so its thresholds are counted, not refused. */
+    if (strcmp(key, "heater_on_below_ccel") == 0 || strcmp(key, "heater_off_above_ccel") == 0) {
+        c->obsolete_thermostat_keys++;
+        return 0;
+    }
     if (strcmp(key, "temp_stale_ms") == 0)         { INT(p.temp_stale, uint32_t, 1000, DAY_MS); }
+    if (strcmp(key, "heater_without_sensor") == 0) { INT(p.heater_without_sensor, bool, 0, 1); }
+    if (strcmp(key, "heater_max_on_ms") == 0)      { INT(p.heater_max_on, uint32_t, 0, DAY_MS); }
     if (strcmp(key, "power_stale_ms") == 0)        { INT(p.power_stale, uint32_t, 1000, DAY_MS); }
     if (strcmp(key, "report_period_ms") == 0)      { INT(p.report_period, uint32_t, 1000, DAY_MS); }
 
@@ -217,10 +223,6 @@ int obcd_config_validate(const obcd_config_t *c, char *err, size_t errlen)
 {
     if (c->ipc_path[0] != '/') {
         snprintf(err, errlen, "ipc_path must be absolute");
-        return -1;
-    }
-    if (c->p.heater_on_below >= c->p.heater_off_above) {
-        snprintf(err, errlen, "need heater_on_below_ccel < heater_off_above_ccel (D4)");
         return -1;
     }
     /* A reading must be able to arrive before the last one goes stale. */
