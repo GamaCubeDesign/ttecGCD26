@@ -405,9 +405,11 @@ void ttcd_on_ipc_frame(ttcd_core_t *c, uint64_t now, uint8_t role,
          * housekeeping frames that carry it to the ground. */
         core_log(c, now, "obc_telemetry",
                  "\"battery_mv\":%u,\"current_ma\":%d,\"temp_bat_ccel\":%d,"
-                 "\"temp_ext_ccel\":%d,\"roll_cdeg\":%d,\"pitch_cdeg\":%d,\"yaw_cdeg\":%d",
+                 "\"temp_ext_ccel\":%d,\"roll_cdeg\":%d,\"pitch_cdeg\":%d,\"yaw_cdeg\":%d,"
+                 "\"heater\":%s",
                  t.battery_mv, t.current_ma, t.temp_bat_ccel, t.temp_ext_ccel,
-                 t.roll_cdeg, t.pitch_cdeg, t.yaw_cdeg);
+                 t.roll_cdeg, t.pitch_cdeg, t.yaw_cdeg,
+                 (t.flags & GAMA_IPC_TEL_F_HEATER_ON) != 0 ? "true" : "false");
     } else if (role == GAMA_IPC_ROLE_OBC && f.type == GAMA_FRAME_IPC_MODE &&
                f.len == GAMA_IPC_MODE_LEN) {
         if (f.payload[0] != c->obc_mode) {

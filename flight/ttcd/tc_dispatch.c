@@ -198,6 +198,25 @@ static tc_result_t do_stream_start(ttcd_core_t *c, uint64_t now, const uint8_t *
     return ok();
 }
 
+/* ADR-0026: the heaters only by telecommand. ttcd checks the argument and
+ * that the OBC can hear it; whether they really came on (obcd refuses with
+ * no valid temperature) comes back in the housekeeping, GAMA_HK_F_HEATER_ON. */
+static tc_result_t do_set_heater(ttcd_core_t *c, uint64_t now, const uint8_t *args)
+{
+    if (args[0] > 1) {
+        return fail(GAMA_ACK_BAD_ARGS, "heater: 0 off, 1 on");
+    }
+    if (!c->obc_linked) {
+        return fail(GAMA_ACK_FAILED, "obc not connected");
+    }
+    uint8_t ev = args[0] ? GAMA_OBC_EV_TC_HEATER_ON : GAMA_OBC_EV_TC_HEATER_OFF;
+    if (!core_ipc_send(c, now, GAMA_IPC_ROLE_OBC, GAMA_FRAME_IPC_TC_EVENT,
+                       &ev, GAMA_IPC_TC_EVENT_LEN)) {
+        return fail(GAMA_ACK_FAILED, "ipc send failed");
+    }
+    return ok();
+}
+
 static tc_result_t dispatch(ttcd_core_t *c, uint64_t now, const gama_frame_t *f,
                             uint8_t cmd, const uint8_t *args)
 {
@@ -208,6 +227,8 @@ static tc_result_t dispatch(ttcd_core_t *c, uint64_t now, const gama_frame_t *f,
         return do_set_time(c, now, f, args);
     case GAMA_TC_SET_MODE:
         return do_set_mode(c, now, args);
+    case GAMA_TC_SET_HEATER:
+        return do_set_heater(c, now, args);
     case GAMA_TC_SET_RATE:
         return do_set_rate(c, args);
     case GAMA_TC_SET_TX_POWER:

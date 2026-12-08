@@ -210,10 +210,14 @@ static void fill_hk(const ttcd_core_t *c, uint64_t now, gama_hk_t *hk)
     hk->uptime_s   = (uint32_t)((now - c->boot_ms) / 1000u);
     bool dump1090_up = c->adsbd_linked && c->have_stat &&
                        (c->payload_stat.flags & GAMA_IPC_STAT_F_DUMP1090_UP) != 0;
+    /* ADR-0026: what obcd drives, as its last telemetry said. */
+    bool heater_on = c->obc_linked && c->have_telemetry &&
+                     (c->telemetry.flags & GAMA_IPC_TEL_F_HEATER_ON) != 0;
     hk->flags      = (uint8_t)((c->obc_linked   ? GAMA_HK_F_OBC_LINKED  : 0u) |
                                (c->adsbd_linked ? GAMA_HK_F_ADSB_LINKED : 0u) |
                                (c->time_synced  ? GAMA_HK_F_TIME_SYNCED : 0u) |
-                               (dump1090_up     ? GAMA_HK_F_DUMP1090_UP : 0u));
+                               (dump1090_up     ? GAMA_HK_F_DUMP1090_UP : 0u) |
+                               (heater_on       ? GAMA_HK_F_HEATER_ON   : 0u));
 }
 
 /* Records in the next TM_ROSTER frame. Recomputed by tm_commit() in the

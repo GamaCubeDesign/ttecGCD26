@@ -168,7 +168,21 @@ int main(void)
         /* And it is in the onboard log, between housekeeping frames. */
         CHECK_EQ_INT(count_log("obc_telemetry"), 1);
         /* HK's first 14 bytes are the OBC's IPC_TELEMETRY, as sent. */
-        CHECK_MEM_EQ(f.payload, p, GAMA_IPC_TELEMETRY_LEN);
+        CHECK_MEM_EQ(f.payload, p, 14);
+        CHECK(!(hk.flags & GAMA_HK_F_HEATER_ON));          /* the OBC said off */
+
+        /* The OBC drives the heaters: HK says so (ADR-0026). */
+        t.flags = GAMA_IPC_TEL_F_HEATER_ON;
+        gama_ipc_telemetry_encode(p, sizeof(p), &t);
+        ipc_from(GAMA_IPC_ROLE_OBC, GAMA_FRAME_IPC_TELEMETRY, p, sizeof(p));
+        from_hk = H.n_tx;
+        h_send_tc(&C, 3, GAMA_TC_REQ_HK, NULL, 0);
+        CHECK(step_to(&C, H.now + 3000));
+        hk_at = find_tx(from_hk, GAMA_FRAME_TM_HK);
+        CHECK(hk_at >= 0);
+        gama_frame_decode(H.tx[hk_at], H.tx_len[hk_at], &f);
+        gama_hk_decode(f.payload, f.len, &hk);
+        CHECK(hk.flags & GAMA_HK_F_HEATER_ON);
 
         /* When the OBC goes away, its values stop being reported as current. */
         ttcd_on_ipc_peer(&C, H.now, GAMA_IPC_ROLE_OBC, false);
@@ -181,6 +195,7 @@ int main(void)
         CHECK_EQ_INT(hk.battery_mv, GAMA_NO_DATA_U16);
         CHECK_EQ_INT(hk.temp_bat_ccel, GAMA_NO_DATA_I16);
         CHECK_EQ_INT(hk.obc_mode, GAMA_OBC_ST_UNKNOWN);
+        CHECK(!(hk.flags & GAMA_HK_F_HEATER_ON));          /* nobody to drive them */
     }
 
     TEST_GROUP("core: a sensor the OBC could not read stays unknown in HK");
@@ -605,6 +620,56 @@ int main(void)
         ack_of(find_tx(from, GAMA_FRAME_TC_ACK), &cmd, &st, &echo);
         CHECK_EQ_INT(st, GAMA_ACK_FAILED);
         CHECK_EQ_INT(C.n.ipc_tx_drops, 1);
+    }
+
+    TEST_GROUP("core: SET_HEATER reaches the OBC as its own event, in any mode (ADR-0026)");
+    {
+        boot();
+        uint8_t cmd, st; uint16_t echo;
+        uint8_t on = 1, off = 0, bad = 2;
+        h_send_tc(&C, 1, GAMA_TC_SET_HEATER, &on, 1);     /* OBC not connected */
+        CHECK(step_to(&C, H.now + 1000));
+        ack_of(find_tx(0, GAMA_FRAME_TC_ACK), &cmd, &st, &echo);
+        CHECK_EQ_INT(cmd, GAMA_TC_SET_HEATER);
+        CHECK_EQ_INT(st, GAMA_ACK_FAILED);
+        CHECK_EQ_INT(H.n_ipc, 0);
+
+        ttcd_on_ipc_peer(&C, H.now, GAMA_IPC_ROLE_OBC, true);
+        int from = H.n_tx;
+        h_send_tc(&C, 2, GAMA_TC_SET_HEATER, &on, 1);
+        CHECK(step_to(&C, H.now + 1000));
+        ack_of(find_tx(from, GAMA_FRAME_TC_ACK), &cmd, &st, &echo);
+        CHECK_EQ_INT(st, GAMA_ACK_OK);
+        CHECK_EQ_INT(H.n_ipc, 1);
+        gama_frame_t f;
+        CHECK(gama_frame_decode(H.ipc[0], H.ipc_len[0], &f) > 0);
+        CHECK_EQ_INT(f.type, GAMA_FRAME_IPC_TC_EVENT);
+        CHECK_EQ_INT(f.payload[0], GAMA_OBC_EV_TC_HEATER_ON);
+
+        from = H.n_tx;
+        h_send_tc(&C, 3, GAMA_TC_SET_HEATER, &off, 1);
+        CHECK(step_to(&C, H.now + 1000));
+        ack_of(find_tx(from, GAMA_FRAME_TC_ACK), &cmd, &st, &echo);
+        CHECK_EQ_INT(st, GAMA_ACK_OK);
+        CHECK_EQ_INT(H.n_ipc, 2);
+        CHECK(gama_frame_decode(H.ipc[1], H.ipc_len[1], &f) > 0);
+        CHECK_EQ_INT(f.payload[0], GAMA_OBC_EV_TC_HEATER_OFF);
+
+        from = H.n_tx;
+        h_send_tc(&C, 4, GAMA_TC_SET_HEATER, &bad, 1);
+        CHECK(step_to(&C, H.now + 1000));
+        ack_of(find_tx(from, GAMA_FRAME_TC_ACK), &cmd, &st, &echo);
+        CHECK_EQ_INT(st, GAMA_ACK_BAD_ARGS);
+        CHECK_EQ_INT(H.n_ipc, 2);
+
+        /* Its events are not modes: SET_MODE cannot send them. */
+        uint8_t ev = GAMA_OBC_EV_TC_HEATER_ON;
+        from = H.n_tx;
+        h_send_tc(&C, 5, GAMA_TC_SET_MODE, &ev, 1);
+        CHECK(step_to(&C, H.now + 1000));
+        ack_of(find_tx(from, GAMA_FRAME_TC_ACK), &cmd, &st, &echo);
+        CHECK_EQ_INT(st, GAMA_ACK_BAD_ARGS);
+        CHECK_EQ_INT(H.n_ipc, 2);
     }
 
     TEST_GROUP("core: ADS-B startup requires time and delivers it before the OBC event");
