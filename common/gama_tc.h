@@ -33,7 +33,8 @@ typedef enum {
     GAMA_TC_SET_TIME     = 0x02, /* u32 unix seconds, u32 nanoseconds      */
 
     GAMA_TC_SET_MODE     = 0x10, /* u8 gama_obc_event_t                    */
-    /* 0x11 is taken by the AOCS task (ADR-0025, in progress). */
+    /* 0x11 stays free: it was held for an AOCS task by telecommand
+     * (ADR-0025, dropped unwritten on 2026-12-08). */
     GAMA_TC_SET_HEATER   = 0x12, /* u8 0 off, 1 on: the battery heaters,
                                     in every mode (ADR-0026)               */
 

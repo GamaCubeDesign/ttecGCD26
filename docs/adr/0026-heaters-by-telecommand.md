@@ -31,8 +31,8 @@ carried their state, only `obcd`'s log on the Pi.
 
 ## Decision
 
-1. **Telecommand `SET_HEATER` (0x12), one byte: 0 off, 1 on.** 0x11 is
-   taken by the AOCS task (ADR-0025, in progress). `ttcd` checks the
+1. **Telecommand `SET_HEATER` (0x12), one byte: 0 off, 1 on.** 0x11 was
+   held for an AOCS task (ADR-0025, dropped unwritten on 2026-12-08). `ttcd` checks the
    argument (anything else is `BAD_ARGS`) and that the OBC is connected
    (`FAILED` otherwise) and forwards it on the existing `IPC_TC_EVENT` as
    one of two new events, `EV_TC_HEATER_ON` (8) and `EV_TC_HEATER_OFF` (9).
@@ -74,9 +74,6 @@ carried their state, only `obcd`'s log on the Pi.
   refused at HELLO (as every version change). The ESP32 ground needs a
   reflash only to send the new command over LoRa; over the SSH link the
   ground console is rebuilt on the Pi.
-- The work on the AOCS task (ADR-0025, `aocs-missoes`) adds IPC frames
-  without changing the version; it will have to rebase onto IPC version 3
-  and the 15-byte telemetry.
 - `tmp/controle_termico.py` is not used: it drove GPIO17, the flight
   board's 1-Wire line. Its retry of three failed readings is what
   `temp_stale_ms` already does in `obcd`.
