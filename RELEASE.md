@@ -12,10 +12,9 @@ zero avisos de compilação, limpo sob ASan e UBSan.
 ## Contribuidores
 
 | Quem | O que |
-|---|---|
+| --- | --- |
 | **Bruno Bragança dos Reis** | TT&C, protocolo e enlace LoRa; o software do OBC (`obcd`, desde 20/10); o payload ADS-B a bordo (`adsbd`); a estação de solo (ESP32, console, página); a bancada e a CLI `./gama`; ADRs, budgets e o CDR |
 | **Pedro Victor Salerno** | O estimador de origem e destino das aeronaves e o seu dashboard (`ground/host/adsb/estimator/`), os pares de aeroportos e a conclusão combinada por fase, a integração do downlink ao vivo com o estimador |
-| **Joaquim Neto** | A estrutura inicial do repositório e os primeiros sistemas de telemetria e de relatórios (abril e maio) |
 | **Equipe do AOCS** | O firmware do ESP32 do AOCS, entregue em 25/11 (`flight/aocs/arduino/`): detumbling e vetor solar, com o painel Wi-Fi |
 | **Equipes de hardware e antenas** | As placas em KiCad (`hardware/`), a placa nova do OBC e as antenas de 433,92 MHz e 1090 MHz |
 | **Equipe de marketing** | A identidade visual (`docs/identidade_visual_gama.pdf`) que os relatórios e a página da ground seguem |
