@@ -35,6 +35,27 @@ pasta por placa (`hardware/README.md`).
 
 ---
 
+## Encerramento (08/12/2026)
+
+**O plano está encerrado.** O projeto foi às provas da UNSAM (24 a 27/11) e
+a versão final é a `v1.0.0` (`RELEASE.md`). O resto deste arquivo ficou como
+estava em 03/11, com as caixas marcadas até ali, como registro do plano.
+O que aconteceu com cada etapa depois disso:
+
+| Etapa | Como terminou |
+|---|---|
+| 1 · Protocolo v2 e TT&C pelo modo | feita; no satélite montado em 22/11 |
+| 2 · `obcd` | feita; no satélite: modos, burn-wire, e desde 27/11 os aquecedores por telecomando (ADR-0026, no lugar do termostato de D4) |
+| 3 · Ground station | feita: a ESP32 foi a ground das provas, e a página central (`ground/host/web`) substituiu a CLI mínima; o painel do estimador ao vivo também entrou |
+| 4 · CI e imagem de voo | CI feita; o `make provision` não foi feito: a Pi foi preparada à mão (`./gama board install`, `./gama service install`) |
+| 5 · Bring-up da placa nova | a placa foi montada no satélite em 22/11: rádio e GPIOs certos; o I²C (SCL, depois SDA) e o 1-Wire do DS18B20 ficaram presos em 0, então INA219 e temperatura da bateria não deram leitura; o R2 do burn-wire foi trocado por uma ponte (24/11) |
+| 6 · Validação e ensaio | parcial: a cadeia ADS-B com 20 aeronaves simuladas pelo LoRa (16 e 22/11), a prova de mecanismos (24/11); o LoRa parou em 25/11 e o resto foi pelo enlace SSH, que não é evidência de RF; a antena de 1090 MHz não recebeu aeronaves no prédio; AOCS real, enlace na distância, convivência LoRa × ADS-B e ambiental não foram medidos |
+| Fechamento | não feito: os ADRs seguem *Proposed*, a ADR-0010 e os ICDs OBC↔TT&C e do enlace não foram escritos, e o estado por requisito de `docs/requisitos.md` ficou o de setembro |
+
+A evidência de cada dia está em `docs/vv/bancada/`.
+
+---
+
 ## Estado em 03/11
 
 **Pronto e testado em software** (etapas 1 a 3, e a CI):

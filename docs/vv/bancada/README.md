@@ -66,7 +66,9 @@ do `dump1090` compactada (`dump1090.txt.gz`). As distâncias supõem o receptor 
 
 ## Progresso
 
-Etapas do roteiro. ✅ feito · ⏳ em andamento · — não começado.
+Etapas do roteiro. ✅ feito · ⏳ parcial · ❌ falhou · — não feito.
+**Encerrado em 08/12/2026** (versão final, `RELEASE.md`): o que está ⏳ ou —
+ficou assim.
 
 | Etapa | O que prova | Estado | Onde |
 |---|---|---|---|
@@ -78,7 +80,7 @@ Etapas do roteiro. ✅ feito · ⏳ em andamento · — não começado.
 | 6 · O `adsbd` com o SDR | o daemon com o hardware de verdade | ✅ 09/10 — sobe o dump1090-fa real, `sbs_up` em 1 s, 24 mensagens de 2 aeronaves gravadas, parada limpa | [notas](2026-10-09/notas.md#etapa-6--o-adsbd-com-o-sdr-1120-a-1125-) |
 | 7 · ADS-B real pelo LoRa real | a cadeia da missão, em hardware (bônus) | ✅ 09/10 — SDR → `adsbd` → `ttcd` → LoRa → ground, `SET_TIME` e âncora de ponta a ponta, 0 perdas; ⚠️ sem `TM_TRACKS`: o único avião não mandou posição | [notas](2026-10-09/notas.md#etapa-7--ads-b-real-pelo-lora-real-1130-a-1134--a-cadeia--sem-tracks) |
 | 8 · O código novo na Pi | protocolo v2, `obcd`, ground na ESP32: compila e passa no compilador da Pi | ✅ 05/11 — 38/38 nos dois builds (normal e UBSan), citações 71/71, sem warnings; 3 min 54 s | [notas](2026-11-05/notas.md) |
-| 9 · Os rádios em 433,92 MHz | os seis passos na frequência nova (ADR-0015) | — | [roteiro](roteiro-2026-11.md) |
+| 9 · Os rádios em 433,92 MHz | os seis passos na frequência nova (ADR-0015) | — não feito como roteiro; o enlace em 433,92 MHz funcionou no satélite em 16 e 22/11 (etapas 11, 12 e 16) | [roteiro](roteiro-2026-11.md) |
 | 10 · A ESP32 | as suítes portáveis na placa (TTC-16); o firmware da ground | ⏳ 05/11 — as 11 suítes passam na ESP32 com as contagens do PC (TTC-16); o rádio B responde (`reset=14 dio0=27`), depois de um defeito de firmware corrigido (`polling_start`) e de um contato intermitente sem causa identificada | [notas](2026-11-05/notas.md) |
 | 11 · Os rádios com a ESP32 de ground | os seis passos com a ground das provas (ADR-0018) | ⏳ 22/11 — no satélite montado, **nos pinos da placa**: ping 10/10 na 1ª tentativa, 281 ms; ACK perdido recuperado em 20,9 s (11 tentativas); faltam ToA, PER, trocas e LBT. Em 16/11, com o `.conf` da placa sobre a fiação de outubro, 9 de 10 precisaram de 2 tentativas | [22/11](2026-11-22/notas.md), [16/11](2026-11-16/notas.md) |
 | 12 · Os três daemons pelo modo | a Figura 44 em hardware; o `adsbd` seguindo o modo (ADR-0014, ADR-0016) | ⏳ 16/11 — o ramo da missão: `SET_TIME` → `SET_MODE` pelo botão da interface, `MISSION_ADSB` por 600 000 ms, `MISSION_DOWNLINK` com roster e estatísticas, volta a `PRE_TEST`; faltam os outros modos. 22/11: no satélite montado, pelo `./gama mission` e pelos serviços de voo, todos os TC na 1ª tentativa, uma transição no `obcd` por `SET_MODE`, o downlink também pelo TC | [16/11](2026-11-16/notas.md), [22/11](2026-11-22/notas.md) |
@@ -87,6 +89,9 @@ Etapas do roteiro. ✅ feito · ⏳ em andamento · — não começado.
 | 15 · Os serviços (opcional) | as unidades do systemd e o watchdog na Pi | ⏳ 25/11 — a unit do `ttcd` com o drop-in do SSH: o reinício em loop no LoRa, o limite de partidas do systemd e o reboot (etapa 17); falta o watchdog | [25/11](2026-11-25/notas.md), [roteiro](roteiro-2026-11.md) |
 | 16 · A cadeia ADS-B com 20 aeronaves | `adsbd` → `ttcd` → LoRa → ESP32 → interface → estimador, com o SDR trocado pelo `sbs_replay` (HLR-ADS-07, HLR-ADS-08) | ✅ 16/11 — 359 quadros, 0 perdidos; latência p95 2,8 s; trajetória com erro p95 de 23 m e 0,11 s; ⚠️ o estimador erra sem a categoria, que não chega à ground; ❌ a antena não recebe aviões (etapa 5 a refazer). 22/11, no satélite montado: 20 de 20 aviões na ground, erro de posição p95 de 14 m e 10 m em duas missões | [16/11](2026-11-16/notas.md), [22/11](2026-11-22/notas.md), [roteiro](roteiro-adsb-2026-11.md) |
 | 17 · O enlace pelo SSH (plano B) | com o LoRa quebrado, o satélite operado pela página pelo SSH: o `gama-link`, os serviços, a queda do ssh, o reboot; não é evidência de RF | ⏳ 25/11 — só a placa do OBC: a missão de 600 s pelos serviços com todos os TC aceitos; a página volta sozinha da queda do ssh (13 s) e do reboot (48 s); ❌ a 1ª troca a partir do LoRa em loop caiu no limite de partidas do systemd, e a hora do satélite atrasava de 0,5 a 4,4 s: os dois corrigidos, falta conferir na Pi | [notas](2026-11-25/notas.md) |
+| 18 · A prova de mecanismos (REG-07) | o burn-wire pelo telecomando, no satélite montado | ✅ 24/11 — com o R2 de 4,7 kΩ o fio não rompia o nylon (achado A5); com o R2 trocado por uma ponte e `burnwire_ms = 750`, o mecanismo funcionou | [notas](2026-11-24/notas.md) |
+| 19 · O I²C do OBC e a linha de base do ADS-B | por que a bateria "caiu a 0 V"; a captura contra o downlink emulado | ❌ 26/11 — o SDA do I²C preso em 0: o INA219 sem leitura (o `obcd` passou a tratar isso como falha, `e9d4d2c`); ✅ a linha de base do ADS-B e a categoria a bordo emulada | [notas](2026-11-26/notas.md) |
+| 20 · Os aquecedores por telecomando | `SET_HEATER` de ponta a ponta pelo SSH (ADR-0026) | ⏳ 27/11 — o GPIO23 liga e desliga pelo TC; os aquecedores não esquentaram (8 V presentes, sem corrente; R3 de 4,7 kΩ, achado A6); o DS18B20 mudo (DQ preso em 0) | [notas](2026-11-27/notas.md) |
 
 ## A Pi da bancada
 

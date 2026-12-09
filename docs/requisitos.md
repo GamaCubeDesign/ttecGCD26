@@ -35,6 +35,13 @@ falta para garanti-lo.
 a bancada de 07–09/10 (`docs/vv/bancada/`): os rádios a 80 cm, o SDR e o
 `adsbd`, ainda no protocolo v1.
 
+**Versão final, 08/12/2026:** a revisão requisito a requisito prevista
+abaixo não foi feita. O estado de cada requisito neste arquivo continua o de
+19/09; o que foi feito e medido até o fim do projeto está em `RELEASE.md`, em
+`docs/vv/bancada/` e na matriz de rastreabilidade do CDR (`docs/cdr/`,
+Tabela 66). As citações literais do regulamento seguem conferidas
+(`make requirements`).
+
 **Atenção, 03/11/2026:** o estado de cada requisito abaixo ainda é o de
 19/09, com acréscimos pontuais (HLR-EPS-04). Desde então o repositório
 ganhou:

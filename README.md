@@ -4,9 +4,10 @@ Repositório da Gama Cube Design para a **CubeDesign 2026**: o software de voo
 do Cubetschek (telecomunicação, computador de bordo e payload ADS-B), a
 ground station e a documentação de arquitetura.
 
-> **Versão final: `v1.0.0` (08/12/2026).** O desenvolvimento desta linha
-> terminou; o que foi feito, quem fez e o que ficou em aberto estão em
-> [`RELEASE.md`](RELEASE.md).
+> **Versão final: `v1.0.0` (08/12/2026). Repositório arquivado.** O projeto
+> foi levado às provas da UNSAM (24 a 27/11/2026) e o desenvolvimento
+> terminou. O que foi feito, o que foi medido, quem fez e o que ficou em
+> aberto estão em [`RELEASE.md`](RELEASE.md).
 
 O hardware: uma Raspberry Pi Zero 2 W a bordo; um rádio LoRa SX1278 (módulo
 RA-02) em 433,92 MHz de cada lado do enlace; um SDR NooElec NESDR Nano 3 para
@@ -22,24 +23,25 @@ arquitetura sai daí (`docs/budgets/data-budget.md`, ADR-0003).
 
 ## O que tem aqui
 
-| Diretório | O quê | Roda em | Estado em 03/11 |
+| Diretório | O quê | Roda em | Estado final |
 |---|---|---|---|
-| `common/` | O codec compartilhado: frames, CRC, telemetria, telecomandos, IPC, perfis LoRa, o lado da ground do protocolo, os frames do AOCS | Pi, PC **e** ESP32 | pronto |
-| `flight/ttcd/` | Telecomunicação: o enlace, os telecomandos, a telemetria; o centro da comunicação entre os processos | Pi | pronto; bancada de 09/10 no protocolo v1 |
-| `flight/radio/` | Driver do SX1278 e os rádios real e simulado (UDP) | Pi | pronto |
-| `flight/libipc/` | Transporte IPC entre os processos de bordo | Pi | pronto |
-| `flight/adsbd/` | Payload ADS-B: supervisiona o `dump1090-fa`, grava o registro de bordo e manda retratos ao `ttcd` | Pi | pronto; com o SDR em 09/10 |
-| `flight/obcd/` | Computador de bordo: modos da missão, burn-wire, aquecedores por telecomando, sensores da bateria, o I²C emprestado ao AOCS | Pi | pronto; **nunca rodou em hardware** |
-| `flight/conf/obc-v2/` | A configuração de voo da placa nova do OBC | Pi | pronta; conferida contra os layouts |
-| `ground/console/` | O console da ground station, o mesmo no PC e na ESP32 | Pi, PC, ESP32 | pronto |
-| `ground/esp32/` | Firmware da ground station (ESP-IDF, no Docker); `ground/esp32-tests/` roda as suítes portáveis na ESP32 | ESP32 | compila; passa no QEMU; **nunca rodou na placa** |
-| `ground/host/` | No PC: a ponte serial da ESP32 (`gs_serial.py`), o adaptador do downlink e o estimador de origem e destino | PC | pronto |
-| `tools/` | `gs_cli` (ground de bancada), roteiros da bancada, simulador do `dump1090`, análise, ESP32, CI | Pi, PC | pronto |
-| `hardware/` | Fontes KiCad das placas fabricadas e das revisões novas, não fabricadas (`-v2`) | — | — |
+| `common/` | O codec compartilhado: frames, CRC, telemetria, telecomandos, IPC, perfis LoRa, o lado da ground do protocolo, os frames do AOCS | Pi, PC **e** ESP32 | os mesmos bytes no PC, na Pi e na ESP32 |
+| `flight/ttcd/` | Telecomunicação: o enlace, os telecomandos, a telemetria; o centro da comunicação entre os processos | Pi | no satélite montado em 22/11: ping 10/10, missões com todo TC na 1ª tentativa |
+| `flight/radio/` | Driver do SX1278 e os rádios real e simulado (UDP) | Pi | na bancada em 09/10 e 22/11; o rádio parou em 25/11 |
+| `flight/libipc/` | Transporte IPC entre os processos de bordo | Pi | na Pi |
+| `flight/adsbd/` | Payload ADS-B: supervisiona o `dump1090-fa`, grava o registro de bordo e manda retratos ao `ttcd` | Pi | com o SDR em 09/10; 20 de 20 aeronaves (simuladas) na ground em 22/11 |
+| `flight/obcd/` | Computador de bordo: modos da missão, burn-wire, aquecedores por telecomando, sensores da bateria, o I²C emprestado ao AOCS | Pi | no satélite: modos, burn-wire (prova de 24/11), aquecedores; I²C e 1-Wire mudos por defeito da placa |
+| `flight/conf/obc-v2/` | A configuração de voo da placa nova do OBC | Pi | conferida contra os layouts e usada no satélite |
+| `flight/aocs/` | O firmware da equipe do AOCS, como entregue em 25/11 (referência) e a página do seu painel | ESP32 | de outra equipe; o contrato I²C não foi integrado |
+| `ground/console/` | O console da ground station, o mesmo no PC e na ESP32 | Pi, PC, ESP32 | usado nas provas |
+| `ground/esp32/` | Firmware da ground station (ESP-IDF, no Docker); `ground/esp32-tests/` roda as suítes portáveis na ESP32 | ESP32 | na placa desde 05/11; a ground das provas |
+| `ground/host/` | No PC: a página central da ground (`gs_web.py`, `web/`), a ponte serial da ESP32, o adaptador do downlink e o estimador de origem e destino | PC | usada nas provas |
+| `tools/` | A CLI `./gama`, `gs_cli` (ground de bancada), roteiros da bancada, simulador do `dump1090`, tráfego real, análise, ESP32, CI | Pi, PC | — |
+| `hardware/` | Fontes KiCad das placas fabricadas e das revisões `-v2` | — | — |
 | `docs/` | ADRs, orçamentos, ICD do AOCS, requisitos, CDR, relatórios, evidência da bancada | — | — |
 
-O software do OBC é escrito aqui desde 20/10/2026. O repositório da outra
-equipe (`../obc`) ficou congelado como referência.
+O software do OBC foi escrito aqui a partir de 20/10/2026, em substituição
+ao da outra equipe (`../obc`, fora deste repositório).
 
 ## Arquitetura em uma figura
 
@@ -68,14 +70,14 @@ equipe (`../obc`) ficou congelado como referência.
 - O modo da missão, decidido pelo `obcd`, liga a telemetria do `ttcd` e o
   decodificador do `adsbd` (ADR-0014).
 
-O guia de estudo (`docs/relatorios/2026-10-31-guia-de-estudo.html`) explica a
+O guia de estudo (`docs/relatorios/2026-11-18-guia-de-estudo.html`) explica a
 arquitetura, os protocolos e cada arquivo.
 
 ## Build e testes
 
 ```bash
 make                  # configura e compila (CMake, em build/)
-make test             # as 38 suítes; make test T=obcd roda só as que casam
+make test             # as 54 suítes; make test T=obcd roda só as que casam
 make check            # antes de qualquer merge: testes, sanitizers, zero warnings, citações
 make check-debian     # o mesmo num contêiner Debian 13, com o GCC 14 da Pi (é o que a CI roda)
 make help             # todos os alvos
@@ -110,16 +112,18 @@ pasta, sem o `./`; `make gama-unlink` o tira.
 
 ## Sem hardware, e na bancada
 
+Tudo roda sem nenhuma peça de hardware, com o rádio simulado por UDP:
+
 ```bash
+make sim INPUT=<captura>                  # o satélite inteiro no PC, operado pela página (http://127.0.0.1:8080)
 make bench-ping RADIO=udp                 # um passo da bancada no rádio simulado
 make adsb-chain INPUT=<captura.sbs|registro.ndjson>   # uma missão inteira pela cadeia
 ```
 
 - Para mandar o código do PC para a Pi, os passos da bancada dos rádios e a
   instalação dos serviços, veja `flight/ttcd/README.md`.
-- O roteiro da próxima bancada é
-  `docs/relatorios/2026-11-03-roteiro-bancada.html`.
-- A evidência das bancadas fica em `docs/vv/bancada/`.
+- A evidência das bancadas, dia a dia, e o progresso por etapa ficam em
+  `docs/vv/bancada/`.
 
 ## Orçamento de enlace e de dados
 
@@ -133,18 +137,22 @@ make boards           # a configuração de voo conferida, fio a fio, contra os 
 
 ## Onde começar a ler
 
-1. `AGENTS.md`: as regras do repositório, o mapa e o estado corrente.
-2. O guia de estudo, `docs/relatorios/2026-10-31-guia-de-estudo.html`: do
+1. `RELEASE.md`: o resumo do projeto, os resultados medidos e o que ficou
+   em aberto.
+2. `AGENTS.md`: as regras do repositório e o mapa.
+3. O guia de estudo, `docs/relatorios/2026-11-18-guia-de-estudo.html`: do
    conceito ao arquivo.
-3. `docs/adr/README.md`: o índice das decisões. Comece pelo ADR-0003 (por que
+4. `docs/adr/README.md`: o índice das decisões. Comece pelo ADR-0003 (por que
    o processamento é a bordo) e pelo ADR-0004 (a configuração do rádio, com a
    aritmética).
-4. `PLANO.md`: o plano até a prova, as decisões, as questões em aberto e os
-   riscos.
-5. `docs/requisitos.md`: cada requisito citado literalmente, com o estado.
+5. `PLANO.md`: o plano até a prova, encerrado em 08/12, com as decisões, as
+   questões e os riscos de então.
+6. `docs/requisitos.md`: cada requisito citado literalmente; o estado de
+   cada um é o de setembro (a nota no topo explica).
 
-Os relatórios de estado, datados, ficam em `docs/relatorios/`; o mais recente
-é `2026-11-03-status-firmware.html`.
+Os relatórios para a equipe, datados, ficam em `docs/relatorios/`; o
+`index.html` deles os agrupa por assunto. Estão publicados em
+https://gamacubedesign.github.io/ttecGCD26/.
 
 ## Convenções
 

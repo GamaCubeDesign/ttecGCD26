@@ -187,18 +187,19 @@ uma aeronave), `avr_not_ident`, `avr_non_icao`, `avr_no_track`
 porta (`AVR=0` para comparar), com o `sbs_replay --avr-port` gerando as
 identificações a partir do campo `category` da captura.
 
-## O que falta
+## O que ficou em aberto (versão final, 08/12/2026)
 
-- **Com tráfego de verdade:** em 09/10 o `dump1090-fa` ficou em 21,9% de um
-  núcleo com pouco tráfego, e a varredura de ganho foi inconclusiva (0 a 3
-  aeronaves). Falta repetir com ~20 aeronaves ou uma fonte conhecida, e medir
-  a taxa de decodificação (PLANO etapa 6).
-- **A porta AVR na Pi** (ADR-0023): ligada no `adsbd.conf`, com o
-  `sbs_replay --avr-port` e, se a antena passar, com o SDR real; a CPU do
-  `dump1090-fa` com a saída extra.
-- **O `adsbd` dirigido pelo modo, na Pi:** o `dump1090` subindo e descendo com
-  o modo, e o tempo de `SET_MODE MISSION_ADSB` até a primeira mensagem
-  decodificada (roteiro de novembro, etapa 12).
+O `adsbd` rodou com o SDR real em 09/10 e, com o `sbs_replay` no lugar do SDR,
+levou 20 aeronaves à ground pelo LoRa em 16 e 22/11, dirigido pelo modo do
+OBC. Ficou em aberto:
+
+- **Com tráfego de verdade:** a antena de 1090 MHz não recebeu aeronaves no
+  prédio (16/11), então a CPU do `dump1090-fa` com ~20 aeronaves e a taxa de
+  decodificação não foram medidas; o único valor é o de 09/10, 21,9% de um
+  núcleo com pouco tráfego.
+- **A porta AVR na Pi** (ADR-0023): validada só no PC e na emulação do
+  downlink (`docs/vv/bancada/2026-11-26/notas.md`); o voo seguiu com
+  `avr_port = 0`.
 
 ## Início remoto com horário sincronizado
 

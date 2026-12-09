@@ -177,18 +177,23 @@ mesmo do `ttcd` e do `adsbd` (D7, ADR-0009).
 | `status` | a cada minuto: modo, leituras, contadores |
 | `ipc_up`, `ipc_down`, `stop`, `exit` | conexão com o `ttcd` e fim |
 
-## O que falta
+## O que ficou em aberto (versão final, 08/12/2026)
 
-- **O lado do ESP32 (PLANO 2.4):** o contrato está em rascunho
-  (`docs/icd/obc-aocs-i2c.md`), esperando a resposta da equipe do AOCS (§6);
-  o `obcd` já fala o lado da Pi, testado contra um ESP32 simulado. Na
-  bancada, qualquer ESP32 de desenvolvimento fazendo o papel de escravo nos
-  pinos 3 e 5 serve.
-- **Na bancada (nunca rodou em hardware):** INA219 e DS18B20 avulsos na Pi,
-  LEDs no lugar do burn-wire e do aquecedor, nos pinos e com o `obcd.conf` da
-  placa nova; conferir o que a linha de GPIO faz quando o processo morre sem
-  passar pelo `SIGTERM` (o `obcd` desliga as saídas ao sair, e de novo ao
-  reiniciar, em ~1 s). Roteiro: `docs/relatorios/2026-11-03-roteiro-bancada.html`,
-  etapas 12 e 13.
+O `obcd` rodou no satélite montado (`obc-v2`) de 22 a 27/11: os modos pelo
+telecomando, o burn-wire da prova de mecanismos (24/11, com `burnwire_ms =
+750` e o R2 trocado por uma ponte) e os aquecedores por telecomando (27/11).
+Ficou em aberto:
+
+- **O lado do ESP32 do AOCS:** o contrato (`docs/icd/obc-aocs-i2c.md`) ficou
+  em rascunho; o firmware que a equipe do AOCS entregou em 25/11
+  (`flight/aocs/`) não o implementa. O `obcd` fala o lado da Pi, testado só
+  contra um ESP32 simulado.
+- **O I²C e o 1-Wire da placa:** o SCL (22/11) e depois o SDA (26/11) presos
+  em 0, e a linha DQ do DS18B20 também: INA219 e temperatura da bateria sem
+  leitura no satélite. Defeito de hardware, não do software
+  (`docs/vv/bancada/2026-11-26/notas.md`).
+- **Os aquecedores:** o GPIO comuta pelo telecomando, mas não passou corrente;
+  o R3 de 4,7 kΩ (achado A6) dá ~0,2 mA de base
+  (`docs/vv/bancada/2026-11-27/notas.md`).
 - **O shunt da placa:** `ina219_shunt_mohm = 100` é a calibração do OBC
-  anterior; medir o resistor da placa nova.
+  anterior; o resistor da placa nova não foi medido.
