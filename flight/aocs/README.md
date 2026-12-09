@@ -12,7 +12,7 @@ missões do AOCS:
 
 | Pasta | O que é |
 |---|---|
-| `arduino/` | O sketch **como entregue**, congelado: referência, como `ultima_missao/`. Não editar; o `README.md` dela é o da equipe (como gravar, o painel, os avisos) |
+| `arduino/` | O sketch **como entregue**, congelado: só referência. Não editar; o `README.md` dela é o da equipe (como gravar, o painel, os avisos) |
 | `painel/status.html` | A página do painel Wi-Fi, extraída de `arduino/AOCS_Cubetscheck/pagina_html.h`. `tools/aocs/gera_pagina_h.py` gera o `.h` dela byte a byte (CTest `aocs_pagina_h`) |
 
 ## Como ele fala com o resto do satélite hoje

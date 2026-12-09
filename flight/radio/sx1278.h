@@ -1,7 +1,7 @@
 /*
  * sx1278.h — register-level driver for the Semtech SX1278 in LoRa mode.
  *
- * Ported from ultima_missao/satellite/LoRa.c, which is kept as reference.
+ * Ported from ultima_missao/satellite/LoRa.c, (in git history since 2026-12-08).
  * What changed, and why:
  *
  *   - The register logic talks to an abstract bus (sx1278_bus_t), not to

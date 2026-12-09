@@ -33,7 +33,6 @@ arquitetura sai daí (`docs/budgets/data-budget.md`, ADR-0003).
 | `tools/` | `gs_cli` (ground de bancada), roteiros da bancada, simulador do `dump1090`, análise, ESP32, CI | Pi, PC | pronto |
 | `hardware/` | Fontes KiCad das placas fabricadas e das revisões novas, não fabricadas (`-v2`) | — | — |
 | `docs/` | ADRs, orçamentos, ICD do AOCS, requisitos, CDR, relatórios, evidência da bancada | — | — |
-| `ultima_missao/` | Código da competição anterior, **congelado**, só referência | — | — |
 
 O software do OBC é escrito aqui desde 20/10/2026. O repositório da outra
 equipe (`../obc`) ficou congelado como referência.
@@ -156,7 +155,8 @@ Os relatórios de estado, datados, ficam em `docs/relatorios/`; o mais recente
 
 ## `ultima_missao/`
 
-O código da competição anterior, **congelado**, mantido só como referência.
+O código da competição anterior, que ficava aqui só como referência, saiu da
+árvore em 08/12; continua no histórico (`git show ba98cdd:ultima_missao/...`).
 O que foi reaproveitado e o que foi descartado está nos ADRs 0002 e 0004, com
 o motivo de cada descarte. Os defeitos dele viraram as "regras duras" do
 `AGENTS.md`.

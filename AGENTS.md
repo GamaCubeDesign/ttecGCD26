@@ -45,12 +45,11 @@ proposing anything that moves bytes over the radio, check it against
 | `docs/relatorios/` | Dated status reports for the team, in Portuguese (HTML, self-contained); `index.html` groups them by kind and marks the current one of each group — every new report goes in it (CTest `relatorios_index`); new reports start from `modelo.html`, in the Gama visual identity (font and favicon in `assets/`) | — |
 | `docs/vv/bancada/` | Hardware bench evidence: progress per roadmap stage and the Pi's setup (`README.md`), the November bench script (`roteiro-2026-11.md`), one folder per day with `notas.md` and the logs `make pi-fetch` brings back | — |
 | `hardware/` | KiCad sources of the boards as fabricated (panels of 2026-10-08), one folder per board, and the `-v2` folders, not fabricated yet: `obc-v2/`, the new OBC board (schematic of 2026-10-23, layout of the TF revision of 2026-11-02), and `eps-potencia-v2/` and `aocs-v2/` (TF layouts, the same connections as fabricated, no schematic); `antenas/`, the antenna board, which carries the burn-wire's TIP120 (KiCad of 2026-10-19); `hardware/README.md` | — |
-| `ultima_missao/` | Previous competition's code, **frozen**, reference only | — |
 
 **The OBC software is ours since 2026-10-20** and is written here, in
 `flight/obcd/`, in the same pure-core + epoll-shell pattern as `ttcd` and
 `adsbd`. The other team's repository (`../obc`) is **frozen, reference
-only**, like `ultima_missao/`: keep its mode and event enums (already pinned
+only**: keep its mode and event enums (already pinned
 in `common/gama_tc.h`) and the transitions of the CDR's Figure 44; do not
 port its main loop, wiringPi calls or fixed paths. The interface between
 `obcd` and `ttcd` is defined by `common/gama_ipc.h` and ADR-0013/0014; its
@@ -121,7 +120,9 @@ lost on a latitude — appear first as implicit conversions.
 
 ## Hard rules
 
-These come from concrete defects in `ultima_missao/`. Each cites where.
+These come from concrete defects in the previous competition's code,
+`ultima_missao/`, removed from the tree on 2026-12-08 and kept in git history
+(`git show ba98cdd:ultima_missao/...`). Each cites where.
 
 1. **Never serialise a struct by casting it to `uint8_t*`.** Every multi-byte
    field goes through `common/gama_bytes.h`. The previous mission did
@@ -327,6 +328,6 @@ risks. As of 2026-11-05:
   baluns) are still being characterised and will be fabricated by the team;
   COTS antennas serve for the tests meanwhile. Prefer the option that can be
   measured on the bench this week over the one that is theoretically better.
-- When reusing `ultima_missao/` code, say explicitly what is kept and what is
-  discarded, and why. Several of its defects are documented above and in the
-  ADRs; do not reintroduce them.
+- Several defects of the previous competition's code (`ultima_missao/`, in
+  git history only) are documented above and in the ADRs; do not
+  reintroduce them.

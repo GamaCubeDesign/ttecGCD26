@@ -11,7 +11,7 @@ UNSAM **24/11/2026**. Em 24/10 faltam **4 semanas e meia**.
 **Escopo desde 20/10:** o Bruno assume o **OBC** (software e requisitos),
 além do TT&C, do payload ADS-B e da ground station. O software do OBC passa a
 morar neste repositório, em `flight/obcd/`, reescrito no padrão do `ttcd` e do
-`adsbd`; o `../obc` fica congelado como referência, como a `ultima_missao/`.
+`adsbd`; o `../obc` fica congelado como referência.
 
 **Objetivo agora (24/10): terminar o firmware o quanto antes** — satélite,
 OBC e ground rodando ponta a ponta em software e na bancada até ~07/11 —, para
