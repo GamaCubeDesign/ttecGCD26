@@ -19,6 +19,14 @@ Source material from the organisers, kept as received:
   and checked verbatim in [`requisitos.md`](requisitos.md)
 - `anotacoes_cubedesign2026.pdf` — the team's working notes on those rules
 - `arquitetura.png` — the agreed physical topology
+- `cronograma_unsam.csv` — the on-site schedule at UNSAM, 24–27/11, in
+  Spanish as received
+
+The team's own reference:
+
+- `identidade_visual_gama.pdf` — the Gama Cube Design visual identity
+  manual; the reports (`relatorios/modelo.html`) and the ground's page take
+  their colours and type from it
 
 ## Reading order
 
