@@ -204,7 +204,7 @@ built from those.
 
 ## Current state
 
-**Final: `v1.0.0`, 2026-12-08. The repository is archived.** The project
+**Final: `v1.0.1`, 2026-12-08 (code as of `v1.0.0`). The repository is archived.** The project
 went to the on-site tests at UNSAM (24–27/11/2026) and development ended.
 `RELEASE.md` is the final record: what was built, what was measured on the
 bench, what was left open and who contributed; `PLANO.md`'s "Encerramento"
