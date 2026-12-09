@@ -137,7 +137,8 @@ These come from concrete defects in `ultima_missao/`. Each cites where.
    thread (PLANO D9). The previous OBC code slept 1 s per cycle.
 4. **No hardcoded paths.** Config from file plus argv override. The previous
    mission compiled `/home/pedro/adsb/...` into the binary
-   (`adsb_capture.c:42-44`).
+   (`adsb_capture.c:42-44`, the September prototype, removed on 2026-12-08;
+   in history at `6045cac`).
 5. **No file-based IPC with fixed names.** The previous mission's guard checked
    `sensor_data.json` (`Integration.cpp:173`) while the reader opened
    `HealthData.json` (`Integration.cpp:110`).
