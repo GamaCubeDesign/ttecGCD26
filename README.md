@@ -4,6 +4,10 @@ Repositório da Gama Cube Design para a **CubeDesign 2026**: o software de voo
 do Cubetschek (telecomunicação, computador de bordo e payload ADS-B), a
 ground station e a documentação de arquitetura.
 
+> **Versão final: `v1.0.0` (08/12/2026).** O desenvolvimento desta linha
+> terminou; o que foi feito, quem fez e o que ficou em aberto estão em
+> [`RELEASE.md`](RELEASE.md).
+
 O hardware: uma Raspberry Pi Zero 2 W a bordo; um rádio LoRa SX1278 (módulo
 RA-02) em 433,92 MHz de cada lado do enlace; um SDR NooElec NESDR Nano 3 para
 o ADS-B em 1090 MHz; e uma ESP32 DevKit V1 como ground station.
