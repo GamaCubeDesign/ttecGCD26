@@ -4,7 +4,7 @@ Repositório da Gama Cube Design para a **CubeDesign 2026**: o software de voo
 do Cubetschek (telecomunicação, computador de bordo e payload ADS-B), a
 ground station e a documentação de arquitetura.
 
-> **Versão final: `v1.0.0` (08/12/2026). Repositório arquivado.** O projeto
+> **Versão final: `v1.0.1` (08/12/2026). Repositório arquivado.** O projeto
 > foi levado às provas da UNSAM (24 a 27/11/2026) e o desenvolvimento
 > terminou. O que foi feito, o que foi medido, quem fez e o que ficou em
 > aberto estão em [`RELEASE.md`](RELEASE.md).

@@ -1,4 +1,12 @@
-# v1.0.0 — versão final (CubeDesign 2026)
+# v1.0.1 — versão final (CubeDesign 2026)
+
+**v1.0.1, 08/12/2026: só documentação, o ponto em que o repositório foi
+arquivado.** O código é o mesmo da `v1.0.0`. O README, o PLANO (com o
+encerramento de cada etapa), o progresso da bancada e os READMEs do `obcd` e
+do `adsbd` passam a descrever o estado final; a lista de contribuidores foi
+corrigida.
+
+## v1.0.0
 
 **08/12/2026.** Esta é a **versão final** do software de TT&C, OBC, payload
 ADS-B e estação de solo do CubeSat da Gama Cube Design para a CubeDesign 2026
@@ -106,10 +114,10 @@ bancada ou relatório.
 ## Como reproduzir
 
 ```bash
-git checkout v1.0.0
+git checkout v1.0.1
 make && make check          # build, testes, ASan/UBSan e requisitos
 make sim INPUT=<captura>    # o satélite inteiro no PC, operado pela página
 ```
 
 O `ttcd` grava a versão (`git describe`) em cada log: a partir desta tag, ela
-aparece como `v1.0.0`.
+aparece como `v1.0.1` (ou `v1.0.0`, no checkout dessa tag).

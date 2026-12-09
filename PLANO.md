@@ -38,7 +38,7 @@ pasta por placa (`hardware/README.md`).
 ## Encerramento (08/12/2026)
 
 **O plano está encerrado.** O projeto foi às provas da UNSAM (24 a 27/11) e
-a versão final é a `v1.0.0` (`RELEASE.md`). O resto deste arquivo ficou como
+a versão final é a `v1.0.1` (`RELEASE.md`). O resto deste arquivo ficou como
 estava em 03/11, com as caixas marcadas até ali, como registro do plano.
 O que aconteceu com cada etapa depois disso:
 
