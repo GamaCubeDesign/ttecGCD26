@@ -204,6 +204,13 @@ built from those.
 
 ## Current state
 
+**Final: `v1.0.0`, 2026-12-08. The repository is archived.** The project
+went to the on-site tests at UNSAM (24–27/11/2026) and development ended.
+`RELEASE.md` is the final record: what was built, what was measured on the
+bench, what was left open and who contributed; `PLANO.md`'s "Encerramento"
+says how each stage ended. Everything below is the state as it was being
+worked on, kept as history.
+
 See `PLANO.md`: the decisions of 22–24/10 (D1–D12), the priority order with
 dates, what is cut first if time runs short, the open questions and the
 risks. As of 2026-11-05:
